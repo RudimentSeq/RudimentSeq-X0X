@@ -207,14 +207,16 @@ static const x0x_param_t GEN_P[NGEN] = {
 };
 /* RUDI (seq/rudi.c): a drum machine's rudiment generator, on the 303s' GEN view (ARP). The settings are the
  * pattern's (rudi_cfg_t); the kit's track names label the hands' knobs */
-enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, NRD };
+enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, RD_LIVE, NRD };
 static const char *const RRATE_N[] = {"1X", "2X"};
 static const char *const RMODE_N[] = {"REPL", "ADD"};
 static const x0x_param_t RUDI_P[NKIT][NRD] = {
     {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R TRK", NDRUM - 1, RUDI_DEF_R, N909}, {"L TRK", NDRUM - 1, RUDI_DEF_L, N909},
-     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}},
+     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0},
+     {"LIVE", 1, 0, ONOFF_N}},
     {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R TRK", NDRUM - 1, RUDI_DEF_R, N808}, {"L TRK", NDRUM - 1, RUDI_DEF_L, N808},
-     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}},
+     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0},
+     {"LIVE", 1, 0, ONOFF_N}},
 };
 enum { SQ_SWING, SQ_DLEN, SQ_DRATE, SQ_BLEN, SQ_BRATE, SQ_BDIR, SQ_BTRANS, SQ_TEMPO, SQ_ACCENT, SQ_CLK, SQ_NOTES,
        SQ_THEME, SQ_KEYLED, SQ_KEYSOUND, SQ_AUTOSAVE, NSQ };
@@ -362,6 +364,7 @@ static int pref_get(pref_t r)
         case RD_RATE: return c.rate2x;
         case RD_ACC: return c.accent;
         case RD_MODE: return c.add;
+        case RD_LIVE: return c.live;
         default: return c.start;
         }
     }
@@ -449,6 +452,7 @@ static void pref_set(pref_t r, int v)
         case RD_RATE: c.rate2x = (uint8_t)v; break;
         case RD_ACC: c.accent = (uint8_t)v; break;
         case RD_MODE: c.add = (uint8_t)v; break;
+        case RD_LIVE: c.live = (uint8_t)v; break;
         default: c.start = (uint8_t)v; break;
         }
         rudi_cfg_set(rp, r.a & 1, &c);
@@ -898,8 +902,9 @@ static void build_pages(void)
         if (is_drum()) {                                /* RUDI: the drum machine's rudiment, hands, and how it prints */
             int k = ui.part;
             add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
-                     PR(R_RUDI, k, 0, RD_RATE));
-            add_page("PRINT", PR(R_RUDI, k, 0, RD_ACC), PR(R_RUDI, k, 0, RD_MODE), PR(R_RUDI, k, 0, RD_START), NONE);
+                     PR(R_RUDI, k, 0, RD_LIVE));
+            add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), PR(R_RUDI, k, 0, RD_ACC), PR(R_RUDI, k, 0, RD_MODE),
+                     PR(R_RUDI, k, 0, RD_START));
             break;
         }
         add_page("GENERATE", PR(R_GEN, b, 0, G_DENS), PR(R_GEN, b, 0, G_ACC), PR(R_GEN, b, 0, G_SLIDE),
@@ -1041,7 +1046,7 @@ static void open_list_of_pages(void)
     if (ui.view == V_SEQ)
         put_s(put_s(list_title, PART_N[ui.part]), " SEQ");
     else
-        put_s(list_title, ui.view == V_PART ? PART_N[ui.part] : VIEW_N[ui.view]);
+        put_s(list_title, ui.view == V_PART ? PART_N[ui.part] : ui.view == V_GEN && is_drum() ? "RUDI" : VIEW_N[ui.view]);
     ui.list_sel = ui.list_top = 0;
     while (list_skip(ui.list_sel))
         ui.list_sel++;
@@ -1246,7 +1251,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_ARP:
         if (is_drum()) {                                /* RUDI */
             L("RUDI: RUDIMENTS INTO THE DRUMS"); L("R HAND, L HAND: A TRACK EACH");
-            if (gen) { L("OCT+: PRINT IT"); L("OCT-: DEAL ONE AT RANDOM"); L("WHITE: PICK ONE, BLACK: R TRACK"); }
+            if (gen) { L("LIVE: HEAR IT, NOTHING WRITTEN"); L("OCT+: PRINT IT, OCT-: DEAL ONE"); L("WHITE: PICK ONE, BLACK: R TRACK"); }
             L("AGAIN: THE NEXT PAGE");
             break;
         }
@@ -2004,6 +2009,11 @@ static void rudi_oct(int up)
     if (!up) {
         c.rud = (uint8_t)rudi_deal(plat_ms() ^ (ui.frame << 7) ^ ((uint32_t)c.rud * 977u));
         rudi_cfg_set(p, k, &c);
+        if (c.live) {                                      /* LIVE: the deal is heard, nothing written */
+            say(rudi_get(c.rud)->sname, ": DEALT");
+            mark_dirty();
+            return;
+        }
     }
     n = rudi_print(p, k);
     say(rudi_get(c.rud)->sname, n ? (up ? ": PRINTED" : ": DEALT") : ": NO STEPS");
@@ -3316,7 +3326,7 @@ static void draw_header(void)
         cv_text(6, vc(&FONT_B, 1, 17), &FONT_B, PART_N[ui.part], C_BLACK);
         x = w + 6;
         if (ui.view == V_GEN)
-            x = cv_text(x, vc(&FONT_S, 1, 17), &FONT_S, "TB-3PO", C_HI) + 6;
+            x = cv_text(x, vc(&FONT_S, 1, 17), &FONT_S, is_drum() ? "RUDI" : "TB-3PO", C_HI) + 6;
         else if (ui.view == V_SEQ)
             x = cv_text(x, vc(&FONT_S, 1, 17), &FONT_S, !kbd_on() ? "SEQ" : ui.rec ? "SEQ KEYS" : "FREE PLAY",
                         kbd_on() ? C_AMB : C_HI) + 6;
@@ -3386,18 +3396,29 @@ static void draw_drum(int band)
     uint16_t col = part_col(), on_dim = dim(col, 8);
     uint32_t lmarks = lock_marks(k == PART_909 ? T_909 : T_808, ui.sel[k], ui.spage * 16) |
                       lock_marks(T_PROB, k << 4 | ui.sel[k], ui.spage * 16);
+    uint32_t lmask = 0, lhits, lmask_c[16];
+    int lacc, live = 0;
+    for (c = 0; c < 16; c++) {                         /* RUDI LIVE: the hands' rows show the generator's hits, not their own */
+        int s = step_of(c);
+        lmask_c[c] = 0;
+        if (s < NSTEPS && rudi_live(cur_pat(), k, s, &lmask, &lhits, &lacc)) {
+            live = 1;
+            lmask_c[c] = lhits;
+        }
+    }
     for (v = 0; v <= NDRUM; v++) {
         int y = v * DROW + 1 - band * BAND_H, sel = v < NDRUM && v == ui.sel[k];
         const char *nm = v < NDRUM ? engine_voice_name(k == PART_909 ? T_909 : T_808, v) : "AC";
         const uint32_t *bits = v < NDRUM ? d->hit[v] : d->accent;
         int muted = v < NDRUM && ((seq.mute | seq.vmute) & (1u << (k * NDRUM + v)));
+        int lrow = live && v < NDRUM && ((lmask >> v) & 1u);
         if (y < -DROW || y >= BAND_H)
             continue;
         if (sel)
             box(0, y - 1, 24, DROW, col);
-        cv_text(5, vc(&FONT_XS, y - 1, DROW - 1), &FONT_XS, nm, sel ? C_BLACK : muted ? C_LINE : v < NDRUM ? C_GRAY : C_WHITE);
+        cv_text(5, vc(&FONT_XS, y - 1, DROW - 1), &FONT_XS, nm, sel ? C_BLACK : muted ? C_LINE : lrow ? C_WHITE : v < NDRUM ? C_GRAY : C_WHITE);
         for (c = 0; c < 16; c++) {
-            int s = step_of(c), x = col_x(c), hit = s < NSTEPS && sm_get(bits, s);
+            int s = step_of(c), x = col_x(c), hit = s < NSTEPS && (lrow ? (int)((lmask_c[c] >> v) & 1u) : sm_get(bits, s));
             if (s >= len) {
                 cv_rect(x + 5, y + 3, 2, 2, C_LINE);
                 continue;
@@ -3469,12 +3490,13 @@ static void draw_rudi(int band)
     cv_text(13, 93 - o, &FONT_XS, "L", C_GRAY);
     cv_text(2, 56 - o, &FONT_XS, "1", C_LINE);
     cv_text(2, 86 - o, &FONT_XS, "17", C_LINE);
-    q = put_s(t, cf.rate2x ? "2X" : "1X");
+    q = put_s(t, cf.live ? "LIVE   " : "");
+    q = put_s(q, cf.rate2x ? "2X" : "1X");
     q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
     q = put_s(q, cf.add ? "   ADD" : "   REPLACE");
     q = put_s(q, "   START ");
     put_i(q, cf.start + 1);
-    cv_text(4, 122 - o, &FONT_XS, t, C_GRAY);
+    cv_text(4, 122 - o, &FONT_XS, t, cf.live ? C_WHITE : C_GRAY);
 }
 
 #define ROLL_TOP 4                                 /* the 303's line: from here (both bands) ... */
@@ -4657,7 +4679,7 @@ static void sp_screen(void)
         else if (kbd_on())
             sp_cat(ui.rec ? " KEYS" : " FREE PLAY");
     } else {
-        sp_cat(VIEW_N[ui.view]);
+        sp_cat(ui.view == V_GEN && is_drum() ? "RUDI" : VIEW_N[ui.view]);
     }
     if (pg.n) {
         uint32_t k = 0;

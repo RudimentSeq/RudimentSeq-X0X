@@ -138,6 +138,45 @@ int main(void)
         n = rudi_print(&p, i & 1);
         CHECK(n >= 0 && n <= 16);
     }
+    /* LIVE: off, the rows play; on, the hands' tracks come from the generator: the paradiddle step by step, its
+     * accents, 2X's gaps, START's silence before, and nothing written */
+    {
+        uint32_t mask, hits;
+        int acc;
+        pattern_init(&p, 1, 2);
+        CHECK(!rudi_live(&p, 0, 0, &mask, &hits, &acc) && !mask && !hits);
+        rudi_cfg_get(&p, 0, &c);
+        c.live = 1;
+        rudi_cfg_set(&p, 0, &c);
+        rudi_cfg_get(&p, 0, &d);
+        CHECK(d.live == 1 && d.rud == RUDI_DEF_RUD);
+        CHECK(!rudi_live(&p, 1, 0, &mask, &hits, &acc));         /* the other kit: off */
+        for (s = 0; s < 64; s++) {
+            static const uint8_t R[8] = {1, 0, 1, 1, 0, 1, 0, 0};
+            CHECK(rudi_live(&p, 0, s, &mask, &hits, &acc) == 1);
+            CHECK(mask == (1u << RUDI_DEF_R | 1u << RUDI_DEF_L));
+            CHECK(hits == (R[s % 8] ? 1u << RUDI_DEF_R : 1u << RUDI_DEF_L));
+            CHECK(acc == (s % 4 == 0));
+        }
+        for (i = 0; i < NDRUM; i++)
+            CHECK(!sm_any(p.drum[0].hit[i]));                     /* nothing written */
+        c.rate2x = 1;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_live(&p, 0, 0, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
+        CHECK(rudi_live(&p, 0, 1, &mask, &hits, &acc) && !hits);
+        CHECK(rudi_live(&p, 0, 2, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_L);
+        c.rate2x = 0; c.start = 4; c.accent = 0;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_live(&p, 0, 3, &mask, &hits, &acc) && !hits && mask);
+        CHECK(rudi_live(&p, 0, 4, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R && !acc);
+        c.start = 0; c.rud = 3;                                   /* Multiple Bounce Roll: 2 hits, both hands */
+        c.r_trk = c.l_trk = 0;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_live(&p, 0, 0, &mask, &hits, &acc) && mask == 1u && hits == 1u);
+        CHECK(rudi_live(&p, 0, 1, &mask, &hits, &acc) && hits == 1u);
+        printf("  ok   live\n");
+    }
+
     /* DEAL: in range, and not one rudiment every time */
     {
         int seen[RUDI_NUM] = {0}, distinct = 0;

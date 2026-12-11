@@ -38,6 +38,7 @@ typedef struct {
 #define RUDI_F_2X 0x01u               /* a hit every second step (1X: every step) */
 #define RUDI_F_NOACC 0x02u            /* the accents stay out of the accent row */
 #define RUDI_F_ADD 0x04u              /* PRINT adds to the hands' rows (else it replaces them) */
+#define RUDI_F_LIVE 0x08u             /* LIVE: the hands' tracks play the rudiment itself, not their rows (nothing written) */
 
 typedef struct {
     uint8_t rud;                      /* 0 .. RUDI_NUM - 1 */
@@ -46,6 +47,7 @@ typedef struct {
     uint8_t accent;                   /* 1 = accents into the accent row */
     uint8_t add;                      /* 1 = ADD, 0 = REPLACE */
     uint8_t start;                    /* the step the sticking starts on, 0 .. 15 */
+    uint8_t live;                     /* 1 = LIVE */
 } rudi_cfg_t;
 
 const rudiment_t *rudi_get(int idx);              /* the rudiment (idx taken modulo RUDI_NUM) */
@@ -56,3 +58,8 @@ void rudi_cfg_set(pattern_t *p, int kit, const rudi_cfg_t *c);
 int rudi_print(pattern_t *p, int kit);
 /* a rudiment drawn at random from any entropy (time, key presses): the next DEAL */
 int rudi_deal(uint32_t entropy);
+/* LIVE (the audio ISR, and the drum grid's preview): what the generator plays on step s of the kit's part. 0 when LIVE
+ * is off (the rows play as always). Else 1, with bit v of *mask set for the hands' tracks (their rows do not play), bit
+ * v of *hits for the one that hits on this step (none: a rest, or between 2X steps), and *accent 1 if that hit is
+ * accented (ACCENT on). Integer math and a table lookup: the same sticking PRINT writes */
+int rudi_live(const pattern_t *p, int kit, int s, uint32_t *mask, uint32_t *hits, int *accent);

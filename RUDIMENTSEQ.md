@@ -14,11 +14,15 @@ accented, some grace notes, some rests. In X0X each hand becomes a track of the 
 printed along the part's steps.
 
 - **ARP** on the 909 or the 808 opens the generator (the same view TB-3PO has on the 303s). Again: its next page.
-- **RUDIMENT** page: RUDMT (the rudiment, 1-174), R TRK and L TRK (the hands' tracks; SD and RS to start), RATE
-  (1X: a hit a step; 2X: every second step).
-- **PRINT** page: ACCENT (the accented hits go into the accent row too), MODE (REPL: the hands' rows are replaced;
-  ADD: added to), START (the step the sticking starts on).
-- **OCT+** prints the rudiment, looped to the part's length. **OCT-** deals one at random and prints it.
+- **RUDIMENT** page: RUDMT (the rudiment, 1-174), R TRK and L TRK (the hands' tracks; SD and RS to start), LIVE.
+- **LIVE** on: while PLAY runs, the two hand tracks play the rudiment straight from the generator instead of their
+  step rows, so every knob turn, key and deal is heard on the next step, in time with the kit. Nothing is written.
+  The part page shows what LIVE plays on those two rows (their names in white). Saved with the pattern.
+- **PRINT** page: RATE (1X: a hit a step; 2X: every second step), ACCENT (the accented hits go into the accent row
+  too; with LIVE, an accented hit plays at full velocity), MODE (REPL: the hands' rows are replaced; ADD: added to),
+  START (the step the sticking starts on).
+- **OCT+** prints the rudiment, looped to the part's length. **OCT-** deals one at random and prints it; with LIVE
+  on it only deals, so you hear it and nothing is written.
 - **White keys** pick a rudiment of the bank the knob is in (16 a bank, 11 banks). **Black keys** pick the R hand's
   track, and sound it; with **ENV** held, the L hand's.
 - The view shows the rudiment's name, family, grid (16th or triplet) and length, the hands' tracks, and the sticking:
@@ -29,9 +33,10 @@ printed along the part's steps.
   (`dpart_t rsv[2]`, `pattern_t rsv[0..1]`): a project from stock X0X loads with the defaults. Printing is an edit
   like any other: HOME + REC undoes it.
 
-What RudimentSeq-FM1 (the Felucca fork) has beyond this and X0X does not yet: the live rudiment lane (a track plays
-its rudiment on the fly, with each hand's probability, Smart Prob scenes, feathering, 2X-4X), PACK (a chain of 16
-rudiments per track), RUDI KEYS banks on the black keys. Next, once PRINT is proven on hardware.
+What RudimentSeq-FM1 (the Felucca fork) has beyond this and X0X does not yet: each hand's probability, Smart Prob
+scenes, feathering, 3X-4X, PACK (a chain of 16 rudiments per track), RUDI KEYS banks on the black keys. LIVE is the
+base they sit on: which hit falls on which step is a pure function of the step and the settings (`rudi_live`), the
+sequencer asks the generator instead of the row for the hands' tracks, and the dice can decide on top of that.
 
 ## Files
 
@@ -60,4 +65,6 @@ this tree; without them they fail and mean nothing. Everything else passes.
 ## Changes
 
 - 2026-12-11: RUDI, first build (PRINT / DEAL, the view, the keys). Image 519592 B (stock 1.3.1: 497984), RAM and
-  pool unchanged. Not yet on hardware.
+  pool unchanged. On the FM-1 mk2 (flash 27): prints and plays.
+- 2026-12-11: build 2: LIVE (the hands' tracks from the generator, nothing written; the part page shows it; a deal
+  is heard), the header says RUDI on a drum machine. Image 520272 B, RAM and pool unchanged.

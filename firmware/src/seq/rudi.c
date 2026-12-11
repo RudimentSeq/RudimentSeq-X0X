@@ -27,6 +27,7 @@ void rudi_cfg_get(const pattern_t *p, int kit, rudi_cfg_t *c)
     c->rate2x = (f & RUDI_F_2X) != 0;
     c->accent = (f & RUDI_F_NOACC) == 0;
     c->add = (f & RUDI_F_ADD) != 0;
+    c->live = (f & RUDI_F_LIVE) != 0;
     c->start = (uint8_t)(f >> 4);                      /* the high nibble: 0 .. 15 */
 }
 
@@ -42,6 +43,8 @@ void rudi_cfg_set(pattern_t *p, int kit, const rudi_cfg_t *c)
         f |= RUDI_F_NOACC;
     if (c->add)
         f |= RUDI_F_ADD;
+    if (c->live)
+        f |= RUDI_F_LIVE;
     f |= (unsigned)(c->start & 15u) << 4;
     p->rsv[kit & 1] = (uint8_t)f;
 }
@@ -79,6 +82,44 @@ int rudi_print(pattern_t *p, int kit)
         n++;
     }
     return n;
+}
+
+int rudi_live(const pattern_t *p, int kit, int s, uint32_t *mask, uint32_t *hits, int *accent)
+{
+    const dpart_t *d = &p->drum[kit];
+    unsigned t = d->rsv[1], f = p->rsv[kit & 1], r, l, start, i;
+    const rudiment_t *rd;
+    const rudi_hit_t *h;
+    *mask = *hits = 0;
+    *accent = 0;
+    if (!(f & RUDI_F_LIVE))
+        return 0;
+    if (t) {
+        r = ((t >> 4) - 1u) % NDRUM;
+        l = ((t & 15u) - 1u) % NDRUM;
+    } else {
+        r = RUDI_DEF_R;
+        l = RUDI_DEF_L;
+    }
+    *mask = 1u << r | 1u << l;
+    start = f >> 4;
+    if (s < 0 || (unsigned)s < start)
+        return 1;
+    i = (unsigned)s - start;
+    if (f & RUDI_F_2X) {
+        if (i & 1u)
+            return 1;
+        i >>= 1;
+    }
+    rd = &RUDIMENTS[d->rsv[0] % RUDI_NUM];
+    if (rd->nHits < 1)
+        return 1;
+    h = &rd->hits[i % rd->nHits];
+    if (h->hand < 0)
+        return 1;
+    *hits = 1u << (h->hand ? l : r);
+    *accent = !(f & RUDI_F_NOACC) && h->accent;
+    return 1;
 }
 
 int rudi_deal(uint32_t entropy)

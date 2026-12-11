@@ -1,0 +1,60 @@
+# RUDI LIVE: with LIVE on, the hands' tracks play the rudiment straight from the generator while PLAY runs,
+# nothing written; a deal is heard, not printed; LIVE off: the empty rows again, silence. OCT+ still prints.
+wait 300
+tap ARP
+wait 100
+expect view 2
+# knob 4 on the RUDIMENT page: LIVE
+turn K4 1
+wait 100
+expect hit0.1.0 0
+peakreset
+wav live_on.wav
+tap PLAY
+wait 2000
+wavstop
+expect playing 1
+expect peak_db_max >-20
+expect hit0.1.0 0
+expect hit0.5.1 0
+shot l01_live.png
+# a deal while LIVE: heard, nothing written
+tap OCT-
+wait 500
+expect hit0.1.0 0
+expect hit0.5.0 0
+# the part page shows what LIVE plays on the hands' rows
+tap SEQ
+wait 100
+shot l02_part_live.png
+tap ARP
+wait 100
+# LIVE off: the rows are empty, so the kit falls silent
+turn K4 -1
+wait 300
+peakreset
+wav live_off.wav
+wait 2000
+wavstop
+expect peak_db_max <-60
+# OCT+ prints as ever; LIVE on again plays the generator over the printed rows (the same hits)
+tap OCT+
+wait 100
+expect hit0.1.0 1
+turn K4 1
+wait 100
+peakreset
+wav live_printed.wav
+wait 1000
+wavstop
+expect peak_db_max >-20
+tap PLAY
+wait 100
+# saved with the pattern
+tap SAVE
+wait 800
+reboot
+wait 300
+tap ARP
+wait 100
+expect knobdef4 0

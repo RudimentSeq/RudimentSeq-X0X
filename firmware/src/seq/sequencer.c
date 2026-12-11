@@ -2,6 +2,7 @@
 /* X0X sequencer; see sequencer.h for the model. */
 #include "sequencer.h"
 #include "tb3po.h"
+#include "rudi.h"                     /* LIVE: a kit's two hand tracks played from the rudiment (RudimentSeq) */
 
 #define NEVER 0xFFFFFFFFu
 
@@ -166,14 +167,25 @@ static void fire_drum(seq_t *s, int k, int p, const seq_sink_t *o)
     uint32_t bit = 1u << (p & 31);
     int w = p >> 5;
     float vel = (d->accent[w] & bit) ? 1.0f : (float)s->accent_q7 / 127.0f;
-    int v;
+    uint32_t lmask, lhits;
+    int v, lacc;
+    rudi_live(&s->pat[s->ppat[k]], k, p, &lmask, &lhits, &lacc);   /* LIVE: the hands' tracks from the generator */
     for (v = 0; v < NDRUM; v++) {
-        if (!(d->hit[v][w] & bit) || ((s->mute | s->vmute) & (1u << (k * NDRUM + v))))
+        float hv = vel;
+        if ((lmask >> v) & 1u) {
+            if (!((lhits >> v) & 1u))
+                continue;
+            if (lacc)
+                hv = 1.0f;
+        } else if (!(d->hit[v][w] & bit)) {
             continue;
-        if (!o->drum(o->ctx, k, v, vel))
+        }
+        if ((s->mute | s->vmute) & (1u << (k * NDRUM + v)))
+            continue;
+        if (!o->drum(o->ctx, k, v, hv))
             continue;                                /* its chance said no: no MIDI either */
         if (s->send_notes && s->ch[k] != SEQ_CH_OFF) {
-            uint8_t mv = (uint8_t)(vel * 127.0f);
+            uint8_t mv = (uint8_t)(hv * 127.0f);
             midi(o, (uint8_t)(0x90 | s->ch[k]), GM_DRUM[k][v], mv);
             midi(o, (uint8_t)(0x80 | s->ch[k]), GM_DRUM[k][v], 0);
         }
