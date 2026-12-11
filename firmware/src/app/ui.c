@@ -180,7 +180,7 @@ static void say(const char *a, const char *b) { say_as(a, b, ANN_NOW); }
 static void warn(const char *a, const char *b) { say_as(a, b, ANN_NOW | ANN_KEEP); }
 
 /* =============================================================== param refs === */
-enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRANS, R_GEN, R_BRKSET,
+enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRANS, R_GEN, R_BRKSET, R_RUDI,
        R_BRKSLOT, R_TEMPO, R_ACCENT, R_CLKOUT, R_NOTEOUT, R_PALETTE, R_KEYLED, R_KEYSOUND, R_AUTOSAVE, R_ACT, R_SBAR, R_SPAT,
        R_SLEN, R_STALLS, R_HDR, R_TAPE, R_MIDICH, R_OUTLOUD, R_SREP, R_BATT, R_USBFULL, R_FREEPLAY, R_CORES, R_CCOUT,
        R_MIXCH };   /* R_TAPE: FX's one-knob TAPE (DIGI .. worn tape) */          /* R_HDR: a list's section header (a = its group), never selected */
@@ -204,6 +204,17 @@ static const x0x_param_t GEN_P[NGEN] = {
     {"DENS", 100, 70, 0}, {"ACCENT", 100, 40, 0}, {"SLIDE", 100, 25, 0}, {"OCTS", 2, 1, 0},
     {"ROOT", 11, 9, ROOT_N}, {"SCALE", TB3PO_NSCALES - 1, 0, TB3PO_SCALE_NAMES}, {"OCTAVE", 4, 1, 0},
     {"MUTATE", 16, 0, 0},
+};
+/* RUDI (seq/rudi.c): a drum machine's rudiment generator, on the 303s' GEN view (ARP). The settings are the
+ * pattern's (rudi_cfg_t); the kit's track names label the hands' knobs */
+enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, NRD };
+static const char *const RRATE_N[] = {"1X", "2X"};
+static const char *const RMODE_N[] = {"REPL", "ADD"};
+static const x0x_param_t RUDI_P[NKIT][NRD] = {
+    {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R TRK", NDRUM - 1, RUDI_DEF_R, N909}, {"L TRK", NDRUM - 1, RUDI_DEF_L, N909},
+     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}},
+    {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R TRK", NDRUM - 1, RUDI_DEF_R, N808}, {"L TRK", NDRUM - 1, RUDI_DEF_L, N808},
+     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}},
 };
 enum { SQ_SWING, SQ_DLEN, SQ_DRATE, SQ_BLEN, SQ_BRATE, SQ_BDIR, SQ_BTRANS, SQ_TEMPO, SQ_ACCENT, SQ_CLK, SQ_NOTES,
        SQ_THEME, SQ_KEYLED, SQ_KEYSOUND, SQ_AUTOSAVE, NSQ };
@@ -267,6 +278,7 @@ static const x0x_param_t *pref_desc(pref_t r)
     switch (r.kind) {
     case R_ENG: return engine_param(r.a, r.b, r.c);
     case R_GEN: return &GEN_P[r.c % NGEN];
+    case R_RUDI: return &RUDI_P[r.a & 1][r.c % NRD];
     case R_BRKSET: return breaks_param(r.c);
     case R_SWING: return &SEQ_P[SQ_SWING];
     case R_DLEN: return &SEQ_P[SQ_DLEN];
@@ -340,6 +352,19 @@ static int pref_get(pref_t r)
         default: return g->mutate_bars;
         }
     }
+    case R_RUDI: {
+        rudi_cfg_t c;
+        rudi_cfg_get(pat_of(r.a & 1), r.a & 1, &c);
+        switch (r.c) {
+        case RD_RUD: return c.rud;
+        case RD_R: return c.r_trk;
+        case RD_L: return c.l_trk;
+        case RD_RATE: return c.rate2x;
+        case RD_ACC: return c.accent;
+        case RD_MODE: return c.add;
+        default: return c.start;
+        }
+    }
     case R_BRKSET: return p->brk.set[r.c];
     case R_BRKSLOT: return r.a ? p->brk.slot_b : p->brk.slot_a;
     case R_TEMPO: return (int)(seq.bpm + 0.5f) - 20;
@@ -411,6 +436,22 @@ static void pref_set(pref_t r, int v)
         }
         if (r.c != G_MUT)                            /* the line stays: the settings are the next NEW / MUTATE's */
             ui.gen_stale[r.a] = 1;
+        break;
+    }
+    case R_RUDI: {
+        rudi_cfg_t c;
+        pattern_t *rp = pat_of(r.a & 1);
+        rudi_cfg_get(rp, r.a & 1, &c);
+        switch (r.c) {
+        case RD_RUD: c.rud = (uint8_t)v; break;
+        case RD_R: c.r_trk = (uint8_t)v; break;
+        case RD_L: c.l_trk = (uint8_t)v; break;
+        case RD_RATE: c.rate2x = (uint8_t)v; break;
+        case RD_ACC: c.accent = (uint8_t)v; break;
+        case RD_MODE: c.add = (uint8_t)v; break;
+        default: c.start = (uint8_t)v; break;
+        }
+        rudi_cfg_set(rp, r.a & 1, &c);
         break;
     }
     case R_BRKSET: p->brk.set[r.c] = (uint8_t)v; break;
@@ -504,7 +545,7 @@ static int in_pattern(pref_t r)
 {
     switch (r.kind) {
     case R_SWING: case R_DLEN: case R_DRATE: case R_BLEN: case R_BRATE: case R_BDIR: case R_BTRANS: case R_GEN:
-    case R_BRKSET: case R_BRKSLOT:
+    case R_BRKSET: case R_BRKSLOT: case R_RUDI:
         return 1;
     default:
         return 0;
@@ -661,6 +702,9 @@ static void pref_value_of(pref_t r, int v, char *num, char *unit)
         return;
     }
     case R_SWING: put_i(num, 50 + v / 4); put_s(unit, "%"); return;
+    case R_RUDI:                                       /* the rudiment and the step: 1-based (the view names it) */
+        put_i(num, r.c == RD_RUD || r.c == RD_START ? v + 1 : v);
+        return;
     case R_GEN:
         if (r.c == G_OCTS || r.c == G_BASE)
             put_i(num, v + 1);
@@ -851,6 +895,13 @@ static void build_pages(void)
         break;
     case V_GEN:
         pg_grp = GR_PAT;
+        if (is_drum()) {                                /* RUDI: the drum machine's rudiment, hands, and how it prints */
+            int k = ui.part;
+            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
+                     PR(R_RUDI, k, 0, RD_RATE));
+            add_page("PRINT", PR(R_RUDI, k, 0, RD_ACC), PR(R_RUDI, k, 0, RD_MODE), PR(R_RUDI, k, 0, RD_START), NONE);
+            break;
+        }
         add_page("GENERATE", PR(R_GEN, b, 0, G_DENS), PR(R_GEN, b, 0, G_ACC), PR(R_GEN, b, 0, G_SLIDE),
                  PR(R_GEN, b, 0, G_OCTS));
         add_page("SCALE", PR(R_GEN, b, 0, G_ROOT), PR(R_GEN, b, 0, G_SCALE), PR(R_GEN, b, 0, G_BASE),
@@ -1193,6 +1244,12 @@ static int help_lines(int b, const char *l[HELP_LINES])
         break;
     }
     case B_ARP:
+        if (is_drum()) {                                /* RUDI */
+            L("RUDI: RUDIMENTS INTO THE DRUMS"); L("R HAND, L HAND: A TRACK EACH");
+            if (gen) { L("OCT+: PRINT IT"); L("OCT-: DEAL ONE AT RANDOM"); L("WHITE: PICK ONE, BLACK: R TRACK"); }
+            L("AGAIN: THE NEXT PAGE");
+            break;
+        }
         L("TB-3PO: THE 303 LINE"); L("GENERATOR (303A, 303B)");
         if (gen) { L("OCT+: A NEW LINE"); L("OCT-: MUTATE IT"); }
         L("AGAIN: THE NEXT PAGE");
@@ -1936,6 +1993,57 @@ static void turn_ref(pref_t r, int e, int knob)
 
 static int rec_step(int track) { return eng_step[track]; }
 
+/* RUDI (seq/rudi.c), a drum machine on the GEN view: OCT+ prints the rudiment along the part's steps, OCT- deals
+ * one at random and prints it. The edit is the pattern's (undo as any) */
+static void rudi_oct(int up)
+{
+    pattern_t *p = cur_pat();
+    int k = ui.part, n;
+    rudi_cfg_t c;
+    rudi_cfg_get(p, k, &c);
+    if (!up) {
+        c.rud = (uint8_t)rudi_deal(plat_ms() ^ (ui.frame << 7) ^ ((uint32_t)c.rud * 977u));
+        rudi_cfg_set(p, k, &c);
+    }
+    n = rudi_print(p, k);
+    say(rudi_get(c.rud)->sname, n ? (up ? ": PRINTED" : ": DEALT") : ": NO STEPS");
+    mark_dirty();
+}
+
+/* RUDI, the keys: a black key is the R hand's track (ENV held: the L hand's) and sounds it (as drum_key); a white key
+ * is a rudiment of the bank the knob is in (16 a bank; the last bank's spare keys do nothing) */
+static void rudi_key(int bl, int w)
+{
+    pattern_t *p = cur_pat();
+    int k = ui.part;
+    rudi_cfg_t c;
+    rudi_cfg_get(p, k, &c);
+    if (bl >= 0 && bl < NDRUM) {
+        if (ui.btn & (1u << B_ENV)) {
+            c.l_trk = (uint8_t)bl;
+            ui.btn_used |= 1u << B_ENV;
+            say("L HAND: ", engine_voice_name(k == PART_909 ? T_909 : T_808, bl));
+        } else {
+            c.r_trk = (uint8_t)bl;
+            say("R HAND: ", engine_voice_name(k == PART_909 ? T_909 : T_808, bl));
+        }
+        if (proj.set.keysound || !seq.playing || ui.rec)
+            engine_drum(k, bl, 0.75f);
+    } else if (w >= 0) {
+        int r = (c.rud / RUDI_BANK) * RUDI_BANK + w;
+        if (r >= RUDI_NUM) {
+            warn("NO RUDIMENT ON THAT KEY", 0);
+            return;
+        }
+        c.rud = (uint8_t)r;
+        say(rudi_get(c.rud)->sname, 0);
+    } else {
+        return;
+    }
+    rudi_cfg_set(p, k, &c);
+    mark_dirty();
+}
+
 static void drum_key(int v, int down)
 {
     int k = ui.part;
@@ -2391,6 +2499,11 @@ static void key_event(int k, int down)
             mute_track(ui.part, bl);
         return;
     }
+    if (is_drum() && ui.view == V_GEN) {              /* RUDI: black = the R hand's track (ENV held: the L hand's), white = a rudiment */
+        if (down)
+            rudi_key(bl, w);
+        return;
+    }
     if (is_drum()) {
         if (bl >= 0)
             drum_key(bl, down);
@@ -2553,8 +2666,8 @@ static void button_tap(int b)
             set_view(V_PART);
         break;
     case B_ARP:
-        if (!is_303()) {
-            warn("TB-3PO: PICK 303A OR 303B", 0);
+        if (!is_303() && !is_drum()) {               /* the break has no generator here */
+            warn("GEN: PICK 909, 808 OR A 303", 0);
             break;
         }
         if (ui.view == V_GEN && ui.overlay == O_NONE)  /* the generator; again: its next page */
@@ -2599,6 +2712,8 @@ static void button_tap(int b)
             ui.help = 0;
         } else if (steps_view() && is_303() && !ui.rec && ui.held_step >= 0) {   /* a held step: its octave */
             held_note_by(up ? 12 : -12);
+        } else if (ui.view == V_GEN && is_drum()) {   /* RUDI */
+            rudi_oct(up);
         } else if (ui.view == V_GEN) {
             bpart_t *bp = &cur_pat()->bass[bidx()];
             if (up) {
@@ -2755,7 +2870,7 @@ static void input(void)
         } else {
             int p = ui.part + (e > 0 ? 1 : -1);
             ui.part = (uint8_t)(p < 0 ? 0 : p >= NPARTS ? NPARTS - 1 : p);
-            if (ui.view == V_GEN && !is_303())         /* TB-3PO is a 303's */
+            if (ui.view == V_GEN && !is_303() && !is_drum())   /* TB-3PO is a 303's, RUDI a drum machine's */
                 set_view(V_PART);
             ui.outline_ok = 0;
             build_pages();
@@ -3301,6 +3416,65 @@ static void draw_drum(int band)
                 cv_rect(x + 8, y + 1, 3, 3, C_BLACK);
         }
     }
+}
+
+/* RUDI (seq/rudi.c): a drum machine's GEN view: the rudiment, its hands' tracks, and the sticking: hits 1-16 and
+ * 17-32 on the step grid, the R hand's brick above, the L hand's below, an accent white, a grace nicked, a rest a dash */
+static void draw_rudi(int band)
+{
+    int k = ui.part, o = band * BAND_H, i, tt = k == PART_909 ? T_909 : T_808;
+    rudi_cfg_t cf;
+    const rudiment_t *rd;
+    uint16_t col = part_col(), lcol = dim(col, 7);
+    const felucca_font_t *f;
+    char t[48], *q;
+    rudi_cfg_get(cur_pat(), k, &cf);
+    rd = rudi_get(cf.rud);
+    f = tw(&FONT_B, rd->name) <= 232 ? &FONT_B : &FONT_S;
+    cv_text(4, 2 - o, f, rd->name, C_WHITE);
+    q = put_i(put_s(t, "#"), cf.rud + 1);
+    q = put_s(q, "  ");
+    q = put_s(q, rudi_cat_name(cf.rud));
+    q = put_s(q, rd->triplet ? "  TRIPLET  " : "  16TH  ");
+    q = put_i(q, rd->nHits);
+    put_s(q, " HITS");
+    cv_text(4, 23 - o, &FONT_XS, t, C_GRAY);
+    q = put_s(t, "R: ");
+    q = put_s(q, engine_voice_name(tt, cf.r_trk));
+    q = put_s(q, "    L: ");
+    put_s(q, engine_voice_name(tt, cf.l_trk));
+    cv_text(4, 34 - o, &FONT_S, t, col);
+    for (i = 0; i < 32; i++) {
+        int y = (i < 16 ? 54 : 84) - o, x = col_x(i & 15);
+        const rudi_hit_t *h;
+        if (i >= rd->nHits) {                              /* past the sticking: the print loops it */
+            cv_rect(x + 5, y + 8, 2, 2, C_LINE);
+            continue;
+        }
+        h = &rd->hits[i];
+        if (h->hand < 0) {                                 /* a rest */
+            rbox(x + 2, y + 8, 8, 2, 1, C_DIM);
+            continue;
+        }
+        if (h->hand == 0)
+            box(x, y, 12, 8, h->accent ? C_WHITE : col);
+        else
+            box(x, y + 10, 12, 8, h->accent ? C_WHITE : lcol);
+        if (h->grace)
+            cv_rect(x + 4, y + (h->hand ? 13 : 3), 4, 2, C_BLACK);
+    }
+    cv_text(13, 53 - o, &FONT_XS, "R", C_GRAY);
+    cv_text(13, 63 - o, &FONT_XS, "L", C_GRAY);
+    cv_text(13, 83 - o, &FONT_XS, "R", C_GRAY);
+    cv_text(13, 93 - o, &FONT_XS, "L", C_GRAY);
+    cv_text(2, 56 - o, &FONT_XS, "1", C_LINE);
+    cv_text(2, 86 - o, &FONT_XS, "17", C_LINE);
+    q = put_s(t, cf.rate2x ? "2X" : "1X");
+    q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
+    q = put_s(q, cf.add ? "   ADD" : "   REPLACE");
+    q = put_s(q, "   START ");
+    put_i(q, cf.start + 1);
+    cv_text(4, 122 - o, &FONT_XS, t, C_GRAY);
 }
 
 #define ROLL_TOP 4                                 /* the 303's line: from here (both bands) ... */
@@ -4041,6 +4215,11 @@ static uint16_t footer_text(const char **a, const char **b, const char **c)
     } else if (ui.view == V_FX || ui.view == V_MIX) {
         *a = "AGAIN: NEXT PAGE";
         *b = "SEL: ALL AS A LIST";
+    } else if (ui.view == V_GEN && is_drum()) {
+        *a = "OCT+: PRINT";
+        *b = "OCT-: DEAL";
+        *c = "KEYS: RUDIMENT / R TRK";
+        return C_AMB;
     } else if (ui.view == V_GEN) {
         *a = ui.gen_stale[bidx()] ? "OCT+: NEW LINE *" : "OCT+: NEW LINE";
         *b = "OCT-: MUTATE";
@@ -4099,6 +4278,8 @@ static void draw_main(void)
             draw_song(band);
         else if (ui.view == V_PERF)
             draw_perf(band);
+        else if (is_drum() && ui.view == V_GEN)
+            draw_rudi(band);
         else if (is_drum())
             draw_drum(band);
         else if (is_303())

@@ -68,3 +68,13 @@ PAN L#	pan left #
 PAN R#	pan right #
 MIDI CH	MIDI channel
 CC OUT	control change out
+RUDMT	rudiment
+R TRK	right hand track
+L TRK	left hand track
+R HAND	right hand
+L HAND	left hand
+REPL	replace
+1X	every step
+2X	every second step
+RUDI	rudiments
+RUDIMENT	rudiment

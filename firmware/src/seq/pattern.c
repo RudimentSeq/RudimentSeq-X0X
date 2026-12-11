@@ -2,6 +2,7 @@
 /* X0X pattern defaults. */
 #include "pattern.h"
 #include "tb3po.h"
+#include "rudi.h"
 
 static const uint8_t BRK_DEFAULTS[BRK_NSET] = {
     25, 60, 20, 50,                   /* complexity, anchor, roll, fill */
@@ -18,6 +19,7 @@ void pattern_init(pattern_t *p, uint32_t seed_a, uint32_t seed_b)
     for (i = 0; i < NKIT; i++) {
         p->drum[i].len = 16;
         p->drum[i].rate = RATE_16;
+        p->drum[i].rsv[0] = RUDI_DEF_RUD;   /* RUDI: the rudiment a fresh pattern prints (its tracks: rsv[1] 0 = the defaults) */
     }
     for (b = 0; b < NBASS; b++) {
         bpart_t *bp = &p->bass[b];

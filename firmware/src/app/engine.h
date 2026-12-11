@@ -64,6 +64,7 @@ int engine_nvoices(int target);
 int engine_nparams(int target, int voice);
 const x0x_param_t *engine_param(int target, int voice, int i);
 const char *engine_voice_name(int target, int voice);
+extern const char *const N909[], *const N808[];   /* the kits' track names, in key order (RUDI's knobs) */
 
 /* main loop -> ISR */
 void engine_set(int target, int voice, int i, int value);   /* queued; the sound_t mirror is the caller's */

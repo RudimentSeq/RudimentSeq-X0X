@@ -8,6 +8,7 @@
 #include "../seq/pattern.h"
 #include "../seq/sequencer.h"
 #include "../seq/tb3po.h"
+#include "../seq/rudi.h"             /* RUDI: RudimentSeq's rudiments into the drum steps */
 #include "../seq/motion.h"
 #include "../dsp/breaks.h"
 #include "../dsp/fxbus.h"            /* FX_* param indices (the send pages) */
