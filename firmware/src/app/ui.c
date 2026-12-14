@@ -1714,7 +1714,7 @@ static void set_view(int v);
 
 static void run_action(int act, int arg)
 {
-    char t[28], *q;
+    char t[44], *q;
     switch (act) {
     case ACT_SAVE: save_project(); break;
     case ACT_CLEAR_PART:
@@ -1791,7 +1791,7 @@ static void run_action(int act, int arg)
         say("PERF TEST: 15 SECONDS", 0);
         break;
     case ACT_ABOUT:
-        q = put_s(t, "X0X " X0X_VERSION "  MEM ");
+        q = put_s(t, "X0X " X0X_VERSION " " RUDI_BUILD "  MEM ");
         q = put_s(put_i(q, project_mem_pct()), "%  CPU ");
         put_s(put_i(q, (int)plat_cpu_pct()), "%");
         say(t, 0);

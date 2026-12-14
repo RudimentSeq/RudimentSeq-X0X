@@ -25,6 +25,7 @@
  *   leds                         print the lit buttons and keys
  *   expect WHAT VALUE            check state (playing, pattern, cue, view-part, ...): exit 1 on mismatch;
  *                                VALUE "<N" / ">N" is a bound
+ *   splash                       draw the boot screen as the FM-1 shows it (RudimentSeq's stamp), for a shot
  *   reboot                       save nothing; re-run boot from the simulated flash (persistence test)
  *   sndrev N                     mark the project's sound as revision N (a save then loads through
  *                                the migrations after N, as one saved by that firmware would)
@@ -1203,7 +1204,9 @@ int main(int argc, char **argv)
             peak_out = 0.0f;
         else if (!strcmp(cmd, "wavstop"))
             wav_close();
-        else if (!strcmp(cmd, "shot")) {
+        else if (!strcmp(cmd, "splash")) {           /* the boot screen (gfx.c draw_splash), for a shot */
+            draw_splash(RUDI_BUILD);
+        } else if (!strcmp(cmd, "shot")) {
             snprintf(out, sizeof out, "%s/%s", dir, a);
             png_write(out);
         } else if (!strcmp(cmd, "leds")) {

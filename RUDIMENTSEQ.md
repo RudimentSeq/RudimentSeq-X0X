@@ -98,6 +98,7 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-14, build 3 + splash: the boot screen (gfx.c draw_splash) shows a paradiddle in the hand colours, a framed RUDIMENTSEQ stamp and the RUDI build under X0X's name and machines; it holds about a second (SPLASH_MS, a key or button ends it); ABOUT X0X names the RUDI build (RUDI_BUILD, rudi.h); the host rig's `splash` command draws it for a shot. Image 526632 B.
 - 2026-12-11: RUDI, first build (PRINT / DEAL, the view, the keys). Image 519592 B (stock 1.3.1: 497984), RAM and
   pool unchanged. On the FM-1 mk2 (flash 27): prints and plays.
 - 2026-12-11: build 2: LIVE (the hands' tracks from the generator, nothing written; the part page shows it; a deal

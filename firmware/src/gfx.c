@@ -200,3 +200,45 @@ static void draw_text_box(uint32_t x, uint32_t y, uint32_t w, const felucca_font
     cv_blit(x, y);
     lcd_sync();                     /* one-shots (boot, crash, UBOOT, update) finish here */
 }
+
+/* RudimentSeq: the boot screen (main_fm1.c; the host's "splash" command). X0X's name and its machines as upstream
+ * drew them, with a paradiddle above in the RudimentSeq hand colours, and the stamp under: RUDIMENTSEQ in a frame,
+ * the RUDI build beneath it. A one-shot, like draw_text_box. A crash notice goes under the stamp (y 196 and 216). */
+#define SPL_R RGB(255, 107, 53)          /* the right hand (rudimentseq.com's orange) */
+#define SPL_L RGB(0, 229, 255)           /* the left hand (its cyan) */
+#define SPL_NT 8                         /* the tiles: R L R R  L R L L */
+#define SPL_TILE 16
+#define SPL_GAP 6
+#define SPL_ROW_W (SPL_NT * SPL_TILE + (SPL_NT - 1) * SPL_GAP)   /* 170 */
+#define SPL_ROW_X ((240 - SPL_ROW_W) / 2)                        /* 35 */
+#define SPL_ROW_Y 50
+#define SPL_STAMP_Y 160
+#define SPL_STAMP_H (16 + 6)             /* FONT_S in a frame, 3 px above and below */
+#define SPL_BUILD_Y (SPL_STAMP_Y + SPL_STAMP_H + 4)
+static void draw_splash(const char *build)
+{
+    static const char HANDS[SPL_NT + 1] = "RLRRLRLL";
+    static const char NAME[] = "RUDIMENTSEQ";
+    char s[2] = {0, 0};
+    int32_t i, x, w;
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+    cv_begin(240, SPL_TILE, C_BLACK);                            /* the sticking: a tile a hand, its letter cut in */
+    for (i = 0; i < SPL_NT; i++) {
+        uint16_t c = HANDS[i] == 'L' ? SPL_L : SPL_R;
+        x = SPL_ROW_X + i * (SPL_TILE + SPL_GAP);
+        s[0] = HANDS[i];
+        cv_rect(x, 0, SPL_TILE, SPL_TILE, c);
+        cv_text(x + (SPL_TILE - text_w(&FONT_T, s)) / 2, (SPL_TILE - (int32_t)FONT_T.h) / 2 + 1, &FONT_T, s, C_BLACK);
+    }
+    cv_blit(0, SPL_ROW_Y);
+    draw_text_box(0, 96, 240, &FONT_M, "X0X", C_HI, 1);
+    draw_text_box(0, 134, 240, &FONT_S, "909 808 303 303 BREAK", C_GRAY, 1);
+    w = text_w(&FONT_S, NAME) + 16;                              /* the stamp: the name framed, 8 px of air a side */
+    x = (240 - w) / 2;
+    cv_begin(240, SPL_STAMP_H, C_BLACK);
+    cv_rect(x, 0, w, SPL_STAMP_H, SPL_R);
+    cv_rect(x + 1, 1, w - 2, SPL_STAMP_H - 2, C_BLACK);
+    cv_text(x + 8, 3, &FONT_S, NAME, SPL_R);
+    cv_blit(0, SPL_STAMP_Y);
+    draw_text_box(0, SPL_BUILD_Y, 240, &FONT_T, build, C_GRAY, 1);
+}

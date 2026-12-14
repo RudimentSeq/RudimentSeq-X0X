@@ -181,6 +181,7 @@ static void hexs(char *b, uint32_t v)
     b[8] = 0;
 }
 
+#define SPLASH_MS 900u                              /* RudimentSeq: the boot screen's hold (see main) */
 static void fm1_fault(const fm1_crash_t *c)
 {
     char b[12];
@@ -403,8 +404,7 @@ static void fm1_main(void)
     }
     lcd_init();
     palette_set(1);
-    draw_text_box(0, 96, 240, &FONT_M, "X0X", C_HI, 1);
-    draw_text_box(0, 134, 240, &FONT_S, "909 808 303 303 BREAK", C_GRAY, 1);
+    draw_splash(RUDI_BUILD);                        /* RudimentSeq: X0X's boot screen with the stamp (gfx.c) */
     if (x0x_dbg.magic != DBG_MAGIC) {
         memset(&x0x_dbg, 0, sizeof x0x_dbg);
         x0x_dbg.magic = DBG_MAGIC;
@@ -418,9 +418,9 @@ static void fm1_main(void)
         b[1] = 'C';
         b[2] = ' ';
         hexs(b + 3, fm1_crash.pc);
-        draw_text_box(0, 176, 240, &FONT_S, fm1_crash.core == 1 ? "THE SECOND CORE CRASHED"
+        draw_text_box(0, 196, 240, &FONT_S, fm1_crash.core == 1 ? "THE SECOND CORE CRASHED"
                       : "RESTARTED AFTER A CRASH", RGB(255, 80, 60), 1);
-        draw_text_box(0, 196, 240, &FONT_S, b, C_GRAY, 1);
+        draw_text_box(0, 216, 240, &FONT_S, b, C_GRAY, 1);
         fm1_wdt_feed();
         fm1_delay_ms(2500);
         fm1_wdt_feed();
@@ -465,6 +465,12 @@ static void fm1_main(void)
     if ((fm1_in.buttons & 3u) == 3u)
         panel_setup();                              /* OCT- + OCT+ held at power-on */
     fm1_delay_ms(300);
+    /* RudimentSeq: the splash stays a moment longer (SPLASH_MS from the timers' start, about a second from
+     * power-on with the start-up before it); a key or a button ends it, as on the Felucca port */
+    while (fm1_ms < SPLASH_MS && !(fm1_in.buttons | fm1_in.notes)) {
+        fm1_wdt_feed();
+        fm1_delay_ms(10);
+    }
     lcd_fill(0, 0, 240, 240, C_BLACK);
     ui_init();
 

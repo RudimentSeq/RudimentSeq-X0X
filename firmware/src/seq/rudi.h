@@ -37,6 +37,7 @@ typedef struct {
     const rudi_hit_t *hits;
 } rudiment_t;
 
+#define RUDI_BUILD "RUDI BUILD 3"       /* the splash and ABOUT: this fork's build (RUDIMENTSEQ.md) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
