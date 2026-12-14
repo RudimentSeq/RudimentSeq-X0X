@@ -181,7 +181,7 @@ static void hexs(char *b, uint32_t v)
     b[8] = 0;
 }
 
-#define SPLASH_MS 900u                              /* RudimentSeq: the boot screen's hold (see main) */
+#define SPLASH_MS 3000u                             /* RudimentSeq: the boot screen stays 3 s (a key or button ends it) */
 static void fm1_fault(const fm1_crash_t *c)
 {
     char b[12];
@@ -465,7 +465,7 @@ static void fm1_main(void)
     if ((fm1_in.buttons & 3u) == 3u)
         panel_setup();                              /* OCT- + OCT+ held at power-on */
     fm1_delay_ms(300);
-    /* RudimentSeq: the splash stays a moment longer (SPLASH_MS from the timers' start, about a second from
+    /* RudimentSeq: the splash stays (SPLASH_MS from the timers' start, about three seconds from
      * power-on with the start-up before it); a key or a button ends it, as on the Felucca port */
     while (fm1_ms < SPLASH_MS && !(fm1_in.buttons | fm1_in.notes)) {
         fm1_wdt_feed();
