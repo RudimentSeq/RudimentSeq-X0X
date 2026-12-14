@@ -37,7 +37,7 @@ typedef struct {
     const rudi_hit_t *hits;
 } rudiment_t;
 
-#define RUDI_BUILD "RUDI BUILD 3"       /* the splash and ABOUT: this fork's build (RUDIMENTSEQ.md) */
+#define RUDI_BUILD "RUDI BUILD 4"       /* the splash and ABOUT: this fork's build (RUDIMENTSEQ.md) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
@@ -48,7 +48,7 @@ typedef struct {
 #define RUDI_PRB_MAX 15               /* a hand's probability: 0 never .. 15 always */
 
 /* pattern_t rsv[kit]: a kit's flags */
-#define RUDI_F_2X 0x01u               /* a hit every second step (1X: every step) */
+#define RUDI_F_2X 0x01u               /* a hit every second step (1X: every step); build 4: rudi[RX_RATE] when set */
 #define RUDI_F_NOACC 0x02u            /* the accents stay out of the accent row */
 #define RUDI_F_ADD 0x04u              /* PRINT adds to the hands' rows (else it replaces them) */
 #define RUDI_F_LIVE 0x08u             /* LIVE: the hands' tracks play the rudiment itself, not their rows (nothing written) */
@@ -57,6 +57,38 @@ typedef struct {
 #define RX_PRB0 0                     /* kit 0: PRB R in the high nibble, PRB L in the low */
 #define RX_PRB1 1                     /* kit 1 */
 #define RX_BASS 2                     /* 303 b at RX_BASS + 3 b: rud, flags | L INT << 4, PRB R << 4 | PRB L */
+#define RX_RATE 8                     /* build 4: part's RATE + 1 (RUDI_RATE_*); 0 = a build-3 pattern: by its 2X flag */
+#define RX_N 12                       /* pattern_t rudi[RX_N] */
+/* RATE: how the sticking falls on the steps. 1.5X: a hit every one and a half steps (the gaps 1, 2, 1, 2 ..: three
+ * steps to two hits, a sticking over 4/4 in three-step feet); 3X and 4X: a hit every third / fourth step */
+enum { RUDI_RATE_1X, RUDI_RATE_15X, RUDI_RATE_2X, RUDI_RATE_3X, RUDI_RATE_4X, RUDI_NRATES };
+/* the step (from the start) of hit i at that rate */
+static inline int rudi_rate_pos(int rate, int i)
+{
+    switch (rate) {
+    case RUDI_RATE_15X: return (i * 3) / 2;
+    case RUDI_RATE_2X: return i * 2;
+    case RUDI_RATE_3X: return i * 3;
+    case RUDI_RATE_4X: return i * 4;
+    default: return i;
+    }
+}
+/* step s (from the start) at that rate: 0 and *hit = the hit there, else the steps since the hit before (held) */
+static inline int rudi_rate_at(int rate, int s, int *hit)
+{
+    int g, r;
+    switch (rate) {
+    case RUDI_RATE_15X:
+        g = s / 3;
+        r = s % 3;
+        *hit = 2 * g + (r > 0);
+        return r == 2;
+    case RUDI_RATE_2X: *hit = s / 2; return s % 2;
+    case RUDI_RATE_3X: *hit = s / 3; return s % 3;
+    case RUDI_RATE_4X: *hit = s / 4; return s % 4;
+    default: *hit = s; return 0;
+    }
+}
 #define RUDI_BF_LIVE 0x01u
 #define RUDI_BF_NOACC 0x02u
 #define RUDI_BF_2X 0x04u
@@ -67,7 +99,7 @@ extern const int8_t RUDI_INT[RUDI_NINT];
 typedef struct {
     uint8_t rud;                      /* 0 .. RUDI_NUM - 1 */
     uint8_t r_trk, l_trk;             /* a kit: 0 .. NDRUM - 1 */
-    uint8_t rate2x;                   /* 0 = 1X, 1 = 2X */
+    uint8_t rate;                     /* RUDI_RATE_* */
     uint8_t accent;                   /* 1 = accents into the accent row / BS_ACCENT */
     uint8_t add;                      /* a kit: 1 = ADD, 0 = REPLACE */
     uint8_t start;                    /* a kit: the step the sticking starts on, 0 .. 15 */
@@ -137,3 +169,6 @@ int rudi_pack_slot(const rudi_pack_t *k, uint32_t laps);
 void rudi_pack_deal(rudi_pack_t *k, uint32_t entropy);   /* every slot in use a random rudiment */
 /* a fresh pattern's rudi[8] and rsv[2] (pattern_init, and a project widened from before build 3: pattern_stream_widen) */
 void rudi_pattern_defaults(pattern_t *p);
+/* a pattern from a stream saved with `old` bytes a pattern, its new bytes zero (pattern_stream_widen): the bytes that
+ * stream never had take their defaults */
+void rudi_pattern_widen(pattern_t *p, uint32_t old);

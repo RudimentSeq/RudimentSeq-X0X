@@ -1,0 +1,39 @@
+# A project saved by RUDI build 3 (tests/fixtures/rudi_build3.x0b: 909 LIVE on, RATE 2X, PRB L 10, a print) loads
+# into build 4: its patterns widened by the rate bytes (pattern_stream_widen), the 2X flag read as RATE 2X, the
+# print and PRB kept; a save in the new form reloads with RATE 2X.
+wait 300
+restore tests/fixtures/rudi_build3.x0b
+wait 300
+expect restore_rc 0
+expect hit0.1.0 1
+expect hit0.1.4 1
+tap ARP
+wait 100
+expect view 2
+expect knobval4 1
+tap ARP
+wait 100
+expect knobval1 2
+tap ARP
+wait 100
+expect knobval2 10
+# 3X on the PRINT page, saved, back after the reboot
+tap ARP
+wait 100
+tap ARP
+wait 100
+tap ARP
+wait 100
+turn K1 1 80
+wait 100
+expect knobval1 3
+tap SAVE
+wait 800
+reboot
+wait 300
+expect hit0.1.0 1
+# the generator again (the host keeps the page over its reboot: PRINT)
+tap ARP
+wait 100
+expect view 2
+expect knobval1 3

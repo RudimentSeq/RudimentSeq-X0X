@@ -57,6 +57,6 @@ void pattern_stream_widen(uint8_t *raw, uint32_t old, uint32_t arr_len)
             d[b] = s[b];
         for (b = old; b < nw; b++)
             d[b] = 0;
-        rudi_pattern_defaults((pattern_t *)d);
+        rudi_pattern_widen((pattern_t *)d, old);
     }
 }

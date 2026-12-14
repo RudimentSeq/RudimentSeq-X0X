@@ -36,8 +36,17 @@ expect note0.1 40
 expect note0.2 33
 expect note0.3 33
 expect note0.4 40
-# 2X: a note every second step, held over the next
+# 1.5X (one detent): notes on 0 1 3 4 .., step 2 held from step 1
 turn K3 1
+wait 100
+tap OCT+
+wait 100
+expect gate0.0 1
+expect gate0.1 1
+expect gate0.2 2
+expect gate0.3 1
+# 2X (the next detent): a note every second step, held over the next
+turn K3 1 80
 wait 100
 tap OCT+
 wait 100
@@ -45,13 +54,24 @@ expect gate0.0 1
 expect gate0.1 2
 expect gate0.2 1
 expect note0.2 40
+# 4X (two more): a note every fourth step, held through three
+turn K3 2 80
+wait 100
+tap OCT+
+wait 100
+expect gate0.0 1
+expect gate0.1 2
+expect gate0.3 2
+expect gate0.4 1
+turn K3 -2 80
+wait 100
 # L INT an octave down
 turn K2 -10 80
 wait 100
 tap OCT+
 wait 100
 expect note0.2 21
-turn K3 -1
+turn K3 -2 80
 wait 100
 # HANDS: the L hand's dice at 0: only the R hand prints
 tap ARP

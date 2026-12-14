@@ -27,7 +27,24 @@ void rudi_pattern_defaults(pattern_t *p)
         x[1] = (uint8_t)(RUDI_DEF_INT << 4);          /* a fifth; not LIVE, accents on, 1X */
         x[2] = 0xFF;
     }
+    for (k = 0; k < RUDI_NPARTS; k++)
+        p->rudi[RX_RATE + k] = RUDI_RATE_1X + 1;
     p->rsv[2] = 0;                                    /* no pack on */
+}
+
+void rudi_pattern_widen(pattern_t *p, uint32_t old)
+{
+    if (old + RX_N <= sizeof(pattern_t))              /* no rudi[] at all (stock X0X, builds 1-2): all the defaults */
+        rudi_pattern_defaults(p);
+    /* else build 3's: the rate bytes stay 0 = by the 2X flag */
+}
+
+/* the rate byte (RATE + 1; 0: a build-3 pattern, 1X or 2X by its flag) */
+static int rate_of(unsigned b, int flag2x)
+{
+    if (b)
+        return (int)((b - 1u) % RUDI_NRATES);
+    return flag2x ? RUDI_RATE_2X : RUDI_RATE_1X;
 }
 
 void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c)
@@ -46,7 +63,7 @@ void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c)
             c->r_trk = RUDI_DEF_R;
             c->l_trk = RUDI_DEF_L;
         }
-        c->rate2x = (f & RUDI_F_2X) != 0;
+        c->rate = rate_of(p->rudi[RX_RATE + k], (f & RUDI_F_2X) != 0);
         c->accent = (f & RUDI_F_NOACC) == 0;
         c->add = (f & RUDI_F_ADD) != 0;
         c->live = (f & RUDI_F_LIVE) != 0;
@@ -57,7 +74,7 @@ void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c)
         c->rud = (uint8_t)(x[0] % RUDI_NUM);
         c->live = (x[1] & RUDI_BF_LIVE) != 0;
         c->accent = (x[1] & RUDI_BF_NOACC) == 0;
-        c->rate2x = (x[1] & RUDI_BF_2X) != 0;
+        c->rate = rate_of(p->rudi[RX_RATE + k], (x[1] & RUDI_BF_2X) != 0);
         c->interval = (uint8_t)(x[1] >> 4);
         prb = x[2];
     }
@@ -70,12 +87,13 @@ void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c)
     unsigned k = (unsigned)part % RUDI_NPARTS;
     uint8_t prb = (uint8_t)((c->prb_r & 15u) << 4 | (c->prb_l & 15u));
     p->rsv[2] = (uint8_t)((p->rsv[2] & ~(1u << k)) | ((c->pack ? 1u : 0u) << k));
+    p->rudi[RX_RATE + k] = (uint8_t)(c->rate % RUDI_NRATES + 1u);
     if (k < NKIT) {
         dpart_t *d = &p->drum[k];
         unsigned f = 0;
         d->rsv[0] = (uint8_t)(c->rud % RUDI_NUM);
         d->rsv[1] = (uint8_t)(((c->r_trk % NDRUM) + 1u) << 4 | ((c->l_trk % NDRUM) + 1u));
-        if (c->rate2x)
+        if (c->rate == RUDI_RATE_2X)
             f |= RUDI_F_2X;
         if (!c->accent)
             f |= RUDI_F_NOACC;
@@ -94,7 +112,7 @@ void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c)
             f |= RUDI_BF_LIVE;
         if (!c->accent)
             f |= RUDI_BF_NOACC;
-        if (c->rate2x)
+        if (c->rate == RUDI_RATE_2X)
             f |= RUDI_BF_2X;
         x[1] = (uint8_t)f;
         x[2] = prb;
@@ -182,16 +200,15 @@ static int print_kit(pattern_t *p, int kit, const rudi_cfg_t *c, uint32_t *rng)
 {
     dpart_t *d = &p->drum[kit];
     const rudiment_t *rd = &RUDIMENTS[c->rud];
-    int len = d->len, step, s, i, n = 0;
+    int len = d->len, s, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
-    step = c->rate2x ? 2 : 1;
     if (!c->add) {
         row_clear(d->hit[c->r_trk]);
         if (c->l_trk != c->r_trk)
             row_clear(d->hit[c->l_trk]);
     }
-    for (i = 0, s = c->start; s < len; i++, s += step) {    /* the sticking from START, looped to the part's length */
+    for (i = 0; (s = c->start + rudi_rate_pos(c->rate, i)) < len; i++) {   /* the sticking from START, looped to the part's length */
         const rudi_hit_t *h = &rd->hits[i % rd->nHits];
         if (h->hand < 0)
             continue;                                      /* a rest */
@@ -209,20 +226,19 @@ static int print_bass(pattern_t *p, int b, const rudi_cfg_t *c, uint32_t *rng)
 {
     bpart_t *bp = &p->bass[b];
     const rudiment_t *rd = &RUDIMENTS[c->rud];
-    int len = bp->len, step, s, i, n = 0;
+    int len = bp->len, s, t, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
-    step = c->rate2x ? 2 : 1;
     for (s = 0; s < len; s++)                              /* the line replaced: rests (the notes stay for the editor) */
         bp->step[s].flags = G_REST;
-    for (i = 0, s = 0; s < len; i++, s += step) {
+    for (i = 0; (s = rudi_rate_pos(c->rate, i)) < len; i++) {
         const rudi_hit_t *h = &rd->hits[i % rd->nHits];
         if (h->hand < 0 || !rudi_roll(h->hand ? c->prb_l : c->prb_r, rng))
             continue;
         bp->step[s].note = (uint8_t)bass_note(bp, c, h->hand);
         bp->step[s].flags = (uint8_t)(G_NOTE | (c->accent && h->accent ? BS_ACCENT : 0) | (h->grace ? BS_SLIDE : 0));
-        if (c->rate2x && s + 1 < len)
-            bp->step[s + 1].flags = G_TIE;                 /* 2X: the note holds over its second step */
+        for (t = s + 1; t < len && t < rudi_rate_pos(c->rate, i + 1); t++)
+            bp->step[t].flags = G_TIE;                     /* above 1X: the note holds to the next hit's step */
         n++;
     }
     return n;
@@ -239,22 +255,17 @@ int rudi_print(pattern_t *p, int part, uint32_t entropy)
 
 /* ---- LIVE ----------------------------------------------------------------------------------- */
 
-/* the hit of a sticking on step s (from start, 1X or 2X): 0 none (a rest, between 2X steps, before START), else 1 and
- * *h; *second: the step is a 2X step's second half */
-static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate2x, const rudi_hit_t **h, int *second)
+/* the hit of a sticking on step s (from start, at the rate): 0 none (a rest, a step between hits, before START), else
+ * 1 and *h; *held: the steps since the hit before (a step between hits at 1.5X and above), else 0 */
+static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate, const rudi_hit_t **h, int *held)
 {
-    unsigned i;
-    *second = 0;
+    int i;
+    *held = 0;
     if (s < 0 || (unsigned)s < start || rd->nHits < 1)
         return 0;
-    i = (unsigned)s - start;
-    if (rate2x) {
-        if (i & 1u) {
-            *second = 1;
-            return 0;
-        }
-        i >>= 1;
-    }
+    *held = rudi_rate_at(rate, s - (int)start, &i);
+    if (*held)
+        return 0;
     *h = &rd->hits[i % rd->nHits];
     return (*h)->hand >= 0;
 }
@@ -263,7 +274,7 @@ int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack
 {
     rudi_cfg_t c;
     const rudi_hit_t *h;
-    int slot, second;
+    int slot, held;
     o->mask = o->hits = 0;
     o->accent = o->grace = o->hand = 0;
     o->prob = RUDI_PRB_MAX;
@@ -271,7 +282,7 @@ int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack
     if (!c.live)
         return 0;
     o->mask = 1u << c.r_trk | 1u << c.l_trk;
-    if (!hit_at(&RUDIMENTS[rudi_now(p, kit, laps, packs, &slot)], s, c.start, c.rate2x, &h, &second))
+    if (!hit_at(&RUDIMENTS[rudi_now(p, kit, laps, packs, &slot)], s, c.start, c.rate, &h, &held))
         return 1;
     o->hits = 1u << (h->hand ? c.l_trk : c.r_trk);
     o->accent = c.accent && h->accent;
@@ -287,7 +298,7 @@ int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_p
     const rudiment_t *rd;
     const rudi_hit_t *h, *g;
     const bpart_t *bp = &p->bass[b & 1];
-    int slot, second;
+    int slot, held, x;
     *prob = RUDI_PRB_MAX;
     st->note = (uint8_t)bass_root(bp);
     st->flags = G_REST;
@@ -295,9 +306,9 @@ int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_p
     if (!c.live)
         return 0;
     rd = &RUDIMENTS[rudi_now(p, NKIT + (b & 1), laps, packs, &slot)];
-    if (!hit_at(rd, s, 0, c.rate2x, &h, &second)) {
-        if (second && hit_at(rd, s - 1, 0, c.rate2x, &g, &second))
-            st->flags = G_TIE;                             /* 2X: the hit before holds through this step */
+    if (!hit_at(rd, s, 0, c.rate, &h, &held)) {
+        if (held && hit_at(rd, s - held, 0, c.rate, &g, &x))
+            st->flags = G_TIE;                             /* above 1X: the hit before holds through this step */
         return 1;
     }
     st->note = (uint8_t)bass_note(bp, &c, h->hand);

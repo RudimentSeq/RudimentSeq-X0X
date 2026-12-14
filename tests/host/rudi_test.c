@@ -55,18 +55,18 @@ int main(void)
     pattern_init(&p, 1, 2);
     rudi_cfg_get(&p, 0, &c);
     CHECK(c.rud == RUDI_DEF_RUD && c.r_trk == RUDI_DEF_R && c.l_trk == RUDI_DEF_L);
-    CHECK(!c.rate2x && c.accent && !c.add && !c.start);
+    CHECK(c.rate == RUDI_RATE_1X && c.accent && !c.add && !c.start);
     memset(&p.drum[1].rsv, 0, 2);                         /* a project saved before RUDI: zeros */
     p.rsv[1] = 0;
     rudi_cfg_get(&p, 1, &c);
     CHECK(c.rud == 0 && c.r_trk == RUDI_DEF_R && c.l_trk == RUDI_DEF_L && c.accent);
-    c.rud = RUDI_NUM - 1; c.r_trk = NDRUM - 1; c.l_trk = 0; c.rate2x = 1; c.accent = 0; c.add = 1; c.start = 15;
+    c.rud = RUDI_NUM - 1; c.r_trk = NDRUM - 1; c.l_trk = 0; c.rate = RUDI_RATE_2X; c.accent = 0; c.add = 1; c.start = 15;
     rudi_cfg_set(&p, 1, &c);
     rudi_cfg_get(&p, 1, &d);
     CHECK(!memcmp(&c, &d, sizeof c));
     rudi_cfg_get(&p, 0, &d);                              /* the other kit's untouched */
     CHECK(d.rud == RUDI_DEF_RUD && d.r_trk == RUDI_DEF_R);
-    c.rud = 7; c.r_trk = 0; c.l_trk = NDRUM - 1; c.rate2x = 0; c.accent = 1; c.add = 0; c.start = 0;
+    c.rud = 7; c.r_trk = 0; c.l_trk = NDRUM - 1; c.rate = RUDI_RATE_1X; c.accent = 1; c.add = 0; c.start = 0;
     rudi_cfg_set(&p, 1, &c);
     rudi_cfg_get(&p, 1, &d);
     CHECK(!memcmp(&c, &d, sizeof c));
@@ -112,12 +112,12 @@ int main(void)
     /* 2X: a hit every second step; START: from that step; 64 steps: the loop fills them */
     pattern_init(&p, 1, 2);
     rudi_cfg_get(&p, 0, &c);
-    c.rate2x = 1;
+    c.rate = RUDI_RATE_2X;
     rudi_cfg_set(&p, 0, &c);
     n = rudi_print(&p, 0, 1u);
     CHECK(n == 8);
     CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 1) && sm_get(p.drum[0].hit[RUDI_DEF_L], 2));
-    c.rate2x = 0; c.start = 4;
+    c.rate = RUDI_RATE_1X; c.start = 4;
     rudi_cfg_set(&p, 0, &c);
     n = rudi_print(&p, 0, 1u);
     CHECK(n == 12);
@@ -144,7 +144,7 @@ int main(void)
     /* every rudiment prints without a fault, on both kits, every rate */
     for (i = 0; i < RUDI_NUM; i++) {
         pattern_init(&p, 1, 2);
-        c.rud = (uint8_t)i; c.r_trk = 1; c.l_trk = 5; c.rate2x = (uint8_t)(i & 1); c.accent = 1; c.add = 0; c.start = (uint8_t)(i & 15);
+        c.rud = (uint8_t)i; c.r_trk = 1; c.l_trk = 5; c.rate = (uint8_t)((i & 1) ? RUDI_RATE_2X : RUDI_RATE_1X); c.accent = 1; c.add = 0; c.start = (uint8_t)(i & 15);
         rudi_cfg_set(&p, i & 1, &c);
         n = rudi_print(&p, i & 1, 1u);
         CHECK(n >= 0 && n <= 16);
@@ -171,12 +171,12 @@ int main(void)
         }
         for (i = 0; i < NDRUM; i++)
             CHECK(!sm_any(p.drum[0].hit[i]));                     /* nothing written */
-        c.rate2x = 1;
+        c.rate = RUDI_RATE_2X;
         rudi_cfg_set(&p, 0, &c);
         CHECK(live(&p, 0, 0, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
         CHECK(live(&p, 0, 1, &mask, &hits, &acc) && !hits);
         CHECK(live(&p, 0, 2, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_L);
-        c.rate2x = 0; c.start = 4; c.accent = 0;
+        c.rate = RUDI_RATE_1X; c.start = 4; c.accent = 0;
         rudi_cfg_set(&p, 0, &c);
         CHECK(live(&p, 0, 3, &mask, &hits, &acc) && !hits && mask);
         CHECK(live(&p, 0, 4, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R && !acc);
@@ -195,15 +195,15 @@ int main(void)
         pattern_init(&p, 1, 2);
         for (part = 0; part < RUDI_NPARTS; part++) {
             rudi_cfg_get(&p, part, &c);
-            CHECK(c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack && !c.live && c.accent && !c.rate2x);
+            CHECK(c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack && !c.live && c.accent && c.rate == RUDI_RATE_1X);
             CHECK(c.rud == RUDI_DEF_RUD);
             CHECK(rudi_is_bass(part) == (part >= NKIT));
             if (rudi_is_bass(part))
                 CHECK(c.interval == RUDI_DEF_INT);
-            c.prb_r = 3; c.prb_l = 0; c.pack = 1; c.live = 1; c.accent = 0; c.rate2x = 1; c.rud = 100; c.interval = 15;
+            c.prb_r = 3; c.prb_l = 0; c.pack = 1; c.live = 1; c.accent = 0; c.rate = RUDI_RATE_4X; c.rud = 100; c.interval = 15;
             rudi_cfg_set(&p, part, &c);
             rudi_cfg_get(&p, part, &d);
-            CHECK(d.prb_r == 3 && d.prb_l == 0 && d.pack && d.live && !d.accent && d.rate2x && d.rud == 100);
+            CHECK(d.prb_r == 3 && d.prb_l == 0 && d.pack && d.live && !d.accent && d.rate == RUDI_RATE_4X && d.rud == 100);
             CHECK(!rudi_is_bass(part) || d.interval == 15);
             CHECK((p.rsv[2] >> part) & 1u);
         }
@@ -346,12 +346,12 @@ int main(void)
         c.prb_l = 2;
         rudi_cfg_set(&p, NKIT, &c);
         CHECK(rudi_live_bass(&p, 0, 1, 0, 0, &st, &prob) && st.note == root - 12 && !(st.flags & BS_ACCENT) && prob == 2);
-        c.rate2x = 1;
+        c.rate = RUDI_RATE_2X;
         rudi_cfg_set(&p, NKIT, &c);
         CHECK(rudi_live_bass(&p, 0, 0, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE);
         CHECK(rudi_live_bass(&p, 0, 1, 0, 0, &st, &prob) && bstep_gate(&st) == G_TIE && prob == RUDI_PRB_MAX);
         CHECK(rudi_live_bass(&p, 0, 2, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE && st.note == root - 12);
-        c.rate2x = 0;
+        c.rate = RUDI_RATE_1X;
         c.rud = 19;                                                     /* Flam: grace notes */
         rudi_cfg_set(&p, NKIT, &c);
         {
@@ -376,7 +376,7 @@ int main(void)
             CHECK(((p.bass[0].step[s].flags & BS_ACCENT) != 0) == (s % 4 == 0));
         }
         CHECK(bstep_gate(&p.bass[0].step[16]) == G_REST);               /* past the part's length */
-        c.rate2x = 1;
+        c.rate = RUDI_RATE_2X;
         rudi_cfg_set(&p, NKIT, &c);
         n = rudi_print(&p, NKIT, 1u);
         CHECK(n == 8);
@@ -386,9 +386,118 @@ int main(void)
         printf("  ok   303\n");
     }
 
+    /* build 4: RATE 1.5X, 3X, 4X: the hits' steps, prints (kit and 303 with ties to the next hit), LIVE's held steps,
+     * the rate byte round trip, and a build-3 pattern (rate byte 0) read by its 2X flag */
+    {
+        pattern_t p;
+        rudi_cfg_t c, d;
+        bstep_t st;
+        uint8_t prob;
+        uint32_t mask, hits;
+        int acc, s, n, i, hit;
+        static const int P15[8] = {0, 1, 3, 4, 6, 7, 9, 10};
+        for (i = 0; i < 8; i++)
+            CHECK(rudi_rate_pos(RUDI_RATE_15X, i) == P15[i]);
+        CHECK(rudi_rate_pos(RUDI_RATE_3X, 5) == 15 && rudi_rate_pos(RUDI_RATE_4X, 3) == 12 && rudi_rate_pos(RUDI_RATE_1X, 9) == 9);
+        CHECK(rudi_rate_at(RUDI_RATE_15X, 0, &hit) == 0 && hit == 0);
+        CHECK(rudi_rate_at(RUDI_RATE_15X, 1, &hit) == 0 && hit == 1);
+        CHECK(rudi_rate_at(RUDI_RATE_15X, 2, &hit) == 1);                 /* held: one step after hit 1 */
+        CHECK(rudi_rate_at(RUDI_RATE_15X, 3, &hit) == 0 && hit == 2);
+        CHECK(rudi_rate_at(RUDI_RATE_3X, 7, &hit) == 1 && hit == 2);
+        CHECK(rudi_rate_at(RUDI_RATE_4X, 11, &hit) == 3 && hit == 2);
+        CHECK(rudi_rate_at(RUDI_RATE_4X, 12, &hit) == 0 && hit == 3);
+        pattern_init(&p, 1, 2);
+        rudi_cfg_get(&p, 0, &c);
+        c.rate = RUDI_RATE_3X;                                            /* a paradiddle at 3X: R L R R L R .. on 0 3 6 9 12 15 */
+        rudi_cfg_set(&p, 0, &c);
+        rudi_cfg_get(&p, 0, &d);
+        CHECK(d.rate == RUDI_RATE_3X && p.rudi[RX_RATE] == RUDI_RATE_3X + 1 && !(p.rsv[0] & RUDI_F_2X));
+        n = rudi_print(&p, 0, 1u);
+        CHECK(n == 6);
+        CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && sm_get(p.drum[0].hit[RUDI_DEF_L], 3) && sm_get(p.drum[0].hit[RUDI_DEF_R], 6) &&
+              sm_get(p.drum[0].hit[RUDI_DEF_R], 9) && sm_get(p.drum[0].hit[RUDI_DEF_L], 12) && sm_get(p.drum[0].hit[RUDI_DEF_R], 15));
+        CHECK(!sm_get(p.drum[0].hit[RUDI_DEF_R], 1) && !sm_get(p.drum[0].hit[RUDI_DEF_L], 1) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 2));
+        c.rate = RUDI_RATE_15X;                                           /* 1.5X: 0 1 3 4 6 7 9 10 12 13 15 = 11 hits */
+        c.live = 1;
+        rudi_cfg_set(&p, 0, &c);
+        n = rudi_print(&p, 0, 1u);
+        CHECK(n == 11);
+        CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && sm_get(p.drum[0].hit[RUDI_DEF_L], 1) && sm_get(p.drum[0].hit[RUDI_DEF_R], 3) &&
+              sm_get(p.drum[0].hit[RUDI_DEF_R], 4) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 2) && !sm_get(p.drum[0].hit[RUDI_DEF_L], 2));
+        CHECK(live(&p, 0, 2, &mask, &hits, &acc) && !hits);              /* LIVE: nothing on a held step */
+        CHECK(live(&p, 0, 3, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
+        c.rate = RUDI_RATE_4X; c.start = 2;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(live(&p, 0, 2, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
+        CHECK(live(&p, 0, 5, &mask, &hits, &acc) && !hits);
+        CHECK(live(&p, 0, 6, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_L);
+        /* the 303 at 4X: a note every fourth step, tied through the three after; LIVE the same; 1.5X's ties on the long gaps */
+        rudi_cfg_get(&p, NKIT, &c);
+        c.rate = RUDI_RATE_4X;
+        rudi_cfg_set(&p, NKIT, &c);
+        n = rudi_print(&p, NKIT, 1u);
+        CHECK(n == 4);
+        for (s = 0; s < 16; s++)
+            CHECK(bstep_gate(&p.bass[0].step[s]) == (s % 4 == 0 ? G_NOTE : G_TIE));
+        c.live = 1;
+        rudi_cfg_set(&p, NKIT, &c);
+        CHECK(rudi_live_bass(&p, 0, 4, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE);
+        CHECK(rudi_live_bass(&p, 0, 5, 0, 0, &st, &prob) && bstep_gate(&st) == G_TIE);
+        CHECK(rudi_live_bass(&p, 0, 7, 0, 0, &st, &prob) && bstep_gate(&st) == G_TIE);
+        c.rate = RUDI_RATE_15X; c.live = 0;
+        rudi_cfg_set(&p, NKIT, &c);
+        n = rudi_print(&p, NKIT, 1u);
+        CHECK(n == 11);
+        CHECK(bstep_gate(&p.bass[0].step[0]) == G_NOTE && bstep_gate(&p.bass[0].step[1]) == G_NOTE &&
+              bstep_gate(&p.bass[0].step[2]) == G_TIE && bstep_gate(&p.bass[0].step[3]) == G_NOTE);
+        /* a build-3 pattern: its rate bytes 0, the 2X flags say the rate; the first set writes the byte */
+        pattern_init(&p, 1, 2);
+        memset(&p.rudi[RX_RATE], 0, 4);
+        p.rsv[1] |= RUDI_F_2X;
+        p.rudi[RX_BASS + 3 + 1] |= RUDI_BF_2X;
+        rudi_cfg_get(&p, 0, &c);
+        CHECK(c.rate == RUDI_RATE_1X);
+        rudi_cfg_get(&p, 1, &c);
+        CHECK(c.rate == RUDI_RATE_2X);
+        rudi_cfg_get(&p, NKIT, &c);
+        CHECK(c.rate == RUDI_RATE_1X);
+        rudi_cfg_get(&p, NKIT + 1, &c);
+        CHECK(c.rate == RUDI_RATE_2X);
+        rudi_cfg_set(&p, 1, &c);
+        CHECK(p.rudi[RX_RATE + 1] == RUDI_RATE_2X + 1 && (p.rsv[1] & RUDI_F_2X));
+        c.rate = RUDI_RATE_3X;
+        rudi_cfg_set(&p, 1, &c);
+        CHECK(p.rudi[RX_RATE + 1] == RUDI_RATE_3X + 1 && !(p.rsv[1] & RUDI_F_2X));
+        /* a build-3 stream (patterns 4 bytes shorter) widened: build 3's bytes kept, the rate bytes 0 */
+        {
+            enum { OLD3 = sizeof(pattern_t) - 4, ARR = 300 };
+            static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
+            pattern_t q;
+            pattern_init(&q, 3, 4);
+            q.rudi[RX_PRB0] = 0x3A;
+            q.rsv[2] = 5;
+            q.rsv[0] |= RUDI_F_2X;
+            for (i = 0; i < NPAT; i++)
+                memcpy(raw + i * OLD3, &q, OLD3);
+            for (i = 0; i < ARR; i++)
+                raw[NPAT * OLD3 + i] = (uint8_t)(i * 7);
+            pattern_stream_widen(raw, OLD3, ARR);
+            for (i = 0; i < NPAT; i++) {
+                const pattern_t *w = (const pattern_t *)(raw + i * sizeof(pattern_t));
+                CHECK(w->rudi[RX_PRB0] == 0x3A && w->rsv[2] == 5 && (w->rsv[0] & RUDI_F_2X));
+                CHECK(w->rudi[RX_RATE] == 0 && w->rudi[RX_RATE + 3] == 0);
+                rudi_cfg_get(w, 0, &c);
+                CHECK(c.rate == RUDI_RATE_2X && c.prb_r == 3 && c.prb_l == 10);
+            }
+            for (i = 0; i < ARR; i++)
+                CHECK(raw[NPAT * sizeof(pattern_t) + i] == (uint8_t)(i * 7));
+        }
+        printf("  ok   rates 1.5X 3X 4X, the build-3 rate byte, widen 3 -> 4\n");
+    }
+
     /* a project stream saved before rudi[8]: the patterns widened in place, the arrangement moved up whole */
     {
-        enum { OLD = sizeof(pattern_t) - 8, ARR = 300 };
+        enum { OLD = sizeof(pattern_t) - 12, ARR = 300 };
         static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
         uint8_t arr[ARR];
         pattern_t q[NPAT];

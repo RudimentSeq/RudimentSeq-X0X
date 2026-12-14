@@ -18,7 +18,9 @@ printed along the part's steps.
 - **LIVE** on: while PLAY runs, the two hand tracks play the rudiment straight from the generator instead of their
   step rows, so every knob turn, key and deal is heard on the next step, in time with the kit. Nothing is written.
   The part page shows what LIVE plays on those two rows (their names in white). Saved with the pattern.
-- **PRINT** page: RATE (1X: a hit a step; 2X: every second step), ACCENT (the accented hits go into the accent row
+- **PRINT** page: RATE (1X: a hit a step; 1.5X: a hit every one and a half steps, the gaps 1, 2, 1, 2, so the sticking
+  walks in three-step feet over the bar; 2X: every second step; 3X, 4X: every third, fourth; above 1X a 303 note holds
+  to the next hit), ACCENT (the accented hits go into the accent row
   too; with LIVE, an accented hit plays at full velocity), MODE (REPL: the hands' rows are replaced; ADD: added to),
   START (the step the sticking starts on).
 - **OCT+** prints the rudiment, looped to the part's length. **OCT-** deals one at random and prints it; with LIVE
@@ -98,6 +100,7 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-14, build 4: RATE 1X / 1.5X / 2X / 3X / 4X on every part (rudi.h RUDI_RATE_*, rudi_rate_pos / rudi_rate_at; the 303 ties to the next hit; LIVE holds the same way). The rate is a byte a part in `pattern_t rudi[8..11]` (RX_RATE, RATE + 1; 0 = a build-3 pattern, read by its 2X flag), so pattern_t grew by 4 (540 bytes) and a build-3 stream (536 a pattern) widens in place as the build-2 one did (tests/fixtures/rudi_build3.x0b, scenario rudimig3). RAM 98264/98304, pool 335000/344064, image 527264 B. The host rig gained `knobval`.
 - 2026-12-14, build 3 + splash: the boot screen (gfx.c draw_splash) shows a paradiddle in the hand colours, a framed RUDIMENTSEQ stamp and the RUDI build under X0X's name and machines; it holds about a second (SPLASH_MS, a key or button ends it); ABOUT X0X names the RUDI build (RUDI_BUILD, rudi.h); the host rig's `splash` command draws it for a shot. Image 526632 B.
 - 2026-12-11: RUDI, first build (PRINT / DEAL, the view, the keys). Image 519592 B (stock 1.3.1: 497984), RAM and
   pool unchanged. On the FM-1 mk2 (flash 27): prints and plays.

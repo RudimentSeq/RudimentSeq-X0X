@@ -209,7 +209,7 @@ static const x0x_param_t GEN_P[NGEN] = {
  * pattern's (rudi_cfg_t); the kit's track names label the hands' knobs */
 enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, RD_LIVE, RD_PRBR, RD_PRBL, RD_PACK, RD_ORDER, RD_REPS,
        RD_SLOTS, RD_INT, NRD };
-static const char *const RRATE_N[] = {"1X", "2X"};
+static const char *const RRATE_N[RUDI_NRATES] = {"1X", "1.5X", "2X", "3X", "4X"};
 static const char *const RMODE_N[] = {"REPL", "ADD"};
 static const char *const RORD_N[] = {"CHAIN", "SHUFF"};
 static const char *const RINT_N[RUDI_NINT] = {"-12", "-7", "-5", "-3", "-2", "UNI", "+2", "+3", "+4", "+5", "+7", "+9",
@@ -217,7 +217,7 @@ static const char *const RINT_N[RUDI_NINT] = {"-12", "-7", "-5", "-3", "-2", "UN
 /* a part's knobs (R TRK / L TRK are a kit's; L INT a 303's; ORDER / REPS / SLOTS the project's pack, the rest the pattern's) */
 #define RUDI_ROW(TN) \
     {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R TRK", NDRUM - 1, RUDI_DEF_R, TN}, {"L TRK", NDRUM - 1, RUDI_DEF_L, TN}, \
-     {"RATE", 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}, \
+     {"RATE", RUDI_NRATES - 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}, \
      {"LIVE", 1, 0, ONOFF_N}, {"PRB R", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, {"PRB L", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, \
      {"PACK", 1, 0, ONOFF_N}, {"ORDER", 1, 0, RORD_N}, {"REPS", 7, 0, 0}, {"SLOTS", RUDI_PACK - 1, 7, 0}, \
      {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}}
@@ -367,7 +367,7 @@ static int pref_get(pref_t r)
         case RD_RUD: return c.rud;
         case RD_R: return c.r_trk;
         case RD_L: return c.l_trk;
-        case RD_RATE: return c.rate2x;
+        case RD_RATE: return c.rate;
         case RD_ACC: return c.accent;
         case RD_MODE: return c.add;
         case RD_LIVE: return c.live;
@@ -473,7 +473,7 @@ static void pref_set(pref_t r, int v)
         case RD_RUD: c.rud = (uint8_t)v; break;
         case RD_R: c.r_trk = (uint8_t)v; break;
         case RD_L: c.l_trk = (uint8_t)v; break;
-        case RD_RATE: c.rate2x = (uint8_t)v; break;
+        case RD_RATE: c.rate = (uint8_t)v; break;
         case RD_ACC: c.accent = (uint8_t)v; break;
         case RD_MODE: c.add = (uint8_t)v; break;
         case RD_LIVE: c.live = (uint8_t)v; break;
@@ -3607,7 +3607,7 @@ static void draw_rudi(int band)
     if (t[0])
         cv_text(4, 111 - o, &FONT_XS, t, slot >= 0 ? C_WHITE : C_GRAY);
     q = put_s(t, cf.live ? "LIVE   " : "");
-    q = put_s(q, cf.rate2x ? "2X" : "1X");
+    q = put_s(q, RRATE_N[cf.rate % RUDI_NRATES]);
     q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
     if (is_drum()) {
         q = put_s(q, cf.add ? "   ADD" : "   REPLACE");

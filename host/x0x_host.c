@@ -939,6 +939,9 @@ static int expect(const char *what, const char *val)
         pref_t r = pg.r[cur_page()][(atoi(what + 7) - 1) & 3];
         const x0x_param_t *d = pref_desc(r);
         got = d && pref_get(r) == d->def;
+    } else if (!strncmp(what, "knobval", 7)) {      /* knobvalK: knob K (1-4) on this page, its value (-1 none) */
+        pref_t r = pg.r[cur_page()][(atoi(what + 7) - 1) & 3];
+        got = pref_desc(r) ? pref_get(r) : -1;
     } else if (!strcmp(what, "projsame"))           /* 1: the patterns are as at the last snapproj */
         got = memcmp(proj.pat, pat_snap, sizeof pat_snap) == 0;
     else if (!strcmp(what, "view"))
