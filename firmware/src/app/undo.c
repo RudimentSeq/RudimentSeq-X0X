@@ -17,7 +17,8 @@
 #include <stdint.h>
 
 #ifndef UNDO_POOL
-#define UNDO_POOL 20480u                 /* X0X 0.11: 4 KB less, for the 64-step project's shadow (pool headroom) */
+#define UNDO_POOL 19456u                 /* X0X 0.11: 4 KB less, for the 64-step project's shadow (pool headroom);
+                                          * RUDI build 3: 1 KB less, for the patterns' rudi[8] in the shadow */
 #endif
 #define UNDO_MAX 32
 #define UNDO_GAP 8u                    /* unchanged bytes between changes cheaper to keep than a new run */

@@ -21,6 +21,7 @@ void pattern_init(pattern_t *p, uint32_t seed_a, uint32_t seed_b)
         p->drum[i].rate = RATE_16;
         p->drum[i].rsv[0] = RUDI_DEF_RUD;   /* RUDI: the rudiment a fresh pattern prints (its tracks: rsv[1] 0 = the defaults) */
     }
+    rudi_pattern_defaults(p);             /* RUDI: the hands' probabilities, the 303s' settings */
     for (b = 0; b < NBASS; b++) {
         bpart_t *bp = &p->bass[b];
         bp->len = 16;
@@ -40,4 +41,22 @@ void pattern_init(pattern_t *p, uint32_t seed_a, uint32_t seed_b)
         p->brk.set[i] = BRK_DEFAULTS[i];
     p->brk.slot_a = 0;                /* the built-in bank's first two: the groove, and the fill for B */
     p->brk.slot_b = 1;
+}
+
+void pattern_stream_widen(uint8_t *raw, uint32_t old, uint32_t arr_len)
+{
+    uint32_t nw = (uint32_t)sizeof(pattern_t), i, b;
+    uint8_t *src = raw + (uint32_t)NPAT * old, *dst = raw + (uint32_t)NPAT * nw;
+    if (old >= nw)
+        return;
+    for (b = arr_len; b-- > 0;)                   /* upward, so from the end: the two ranges overlap */
+        dst[b] = src[b];
+    for (i = NPAT; i-- > 0;) {
+        uint8_t *s = raw + i * old, *d = raw + i * nw;
+        for (b = old; b-- > 0;)
+            d[b] = s[b];
+        for (b = old; b < nw; b++)
+            d[b] = 0;
+        rudi_pattern_defaults((pattern_t *)d);
+    }
 }

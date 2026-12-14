@@ -33,10 +33,42 @@ printed along the part's steps.
   (`dpart_t rsv[2]`, `pattern_t rsv[0..1]`): a project from stock X0X loads with the defaults. Printing is an edit
   like any other: HOME + REC undoes it.
 
-What RudimentSeq-FM1 (the Felucca fork) has beyond this and X0X does not yet: each hand's probability, Smart Prob
-scenes, feathering, 3X-4X, PACK (a chain of 16 rudiments per track), RUDI KEYS banks on the black keys. LIVE is the
-base they sit on: which hit falls on which step is a pure function of the step and the settings (`rudi_live`), the
-sequencer asks the generator instead of the row for the hands' tracks, and the dice can decide on top of that.
+### Build 3: the hands' dice, PACK, and the 303s
+
+- **HANDS** page: PRB R and PRB L, each hand's probability (0-100 % in 16 steps). The dice roll hit by hit: live,
+  the lane plays a hit only when its hand's dice say so; a print writes only the hits that won. 100 % is the plain
+  sticking.
+- **PACK** page: PACK (on: the part's pack decides the rudiment, pass by pass, instead of RUDMT), ORDER (CHAIN: the
+  slots in order; SHUFF: a new order every lap through the pack), REPS (passes of the part each slot plays, 1-8),
+  SLOTS (slots in use, 1-16). The page shows the 16 slots, the ones in use in the part's colour, the one playing
+  marked white. **White key n** puts the knob's rudiment (RUDMT) into slot n, taking SLOTS up to n; **OCT-** deals the
+  whole pack. The RUDIMENT page shows the slot's rudiment while PACK plays, with "PACK 3/8 CHAIN" under the sticking.
+  Passes are counted from PLAY, across pattern changes, so a song walks the pack too.
+- A pack belongs to the part for the whole project (one each for the 909, the 808, 303 A and 303 B, in the settings,
+  so not undoable); PACK on/off, like every other knob here, is the pattern's.
+- **RUDI on the 303s**: ARP on a 303 opens TB-3PO as before; its last three pages are RUDI's: RUDIMENT (RUDMT, L INT,
+  RATE, LIVE), HANDS (PRB R, PRB L, ACCENT), PACK. The R hand plays the root note (the SCALE page's ROOT and OCTAVE),
+  the L hand plays L INT from it (-12 .. +19 semitones, a fifth by default); an accented hit is a 303 accent, a grace
+  note slides into the next step, a rest is a rest. LIVE replaces the line while it plays (nothing written); OCT+
+  prints the line (replacing it); OCT- deals. 2X holds each note over its second step (a tie). The keys stay the
+  303's keyboard, except on the PACK page, where the white keys fill slots.
+- The 808 had RUDI from build 1 (one set of settings per kit); build 3 brings every knob above to both kits and both
+  303s.
+
+What RudimentSeq-FM1 (the Felucca fork) still has beyond this: Smart Prob scenes, feathering, 3X-4X, RUDI KEYS banks
+on the black keys. LIVE is the base they sit on: which hit falls on which step is a pure function of the step, the
+pass and the settings (`rudi_live`, `rudi_live_bass`), the sequencer asks the generator instead of the rows, and the
+dice decide on top of that.
+
+### Storage
+
+`pattern_t` grew by 8 bytes in build 3 (`rudi[8]`: the hands' probabilities, the 303s' rudiment, flags, interval and
+probabilities; `rsv[2]` holds the four PACK bits). A project saved before (stock X0X, builds 1 and 2) has the old raw
+length in its stream header and is widened in place as it loads (`pattern_stream_widen`): everything kept, the new
+bytes at their defaults; the next save writes the new form. The packs live in the settings object, which an older
+project simply lacks (zeros: `rudi_pack_defaults`). The RAM for the wider patterns and their undo shadow came from
+moving the UI's page table off `.bss` into the pool and trimming the undo pool by 1 KB (as X0X 0.11 itself did for
+the 64-step project).
 
 ## Files
 
@@ -48,7 +80,9 @@ sequencer asks the generator instead of the row for the hands' tracks, and the d
 | the kits' track names, exported for the knobs | `firmware/src/app/engine.{h,c}` (N909, N808) |
 | a fresh pattern's rudiment | `firmware/src/seq/pattern.c` |
 | the screen reader's words | `firmware/words.tsv` |
-| tests: the table, the settings, every print mode; the UI end to end | `tests/host/rudi_test.c`, `tests/scenarios/rudi.x0x` |
+| the project's packs, and the stream widened as an older project loads | `firmware/src/app/x0x.h` (settings_t), `project.c` |
+| tests: the table, the settings, every print mode, the dice, the pack, the 303, the widening | `tests/host/rudi_test.c` |
+| the UI end to end: the drums, LIVE, the dice and PACK, the 303, a build-2 project loading | `tests/scenarios/rudi*.x0x`, `tests/fixtures/rudi_build2.x0b` |
 
 ## Building here
 
@@ -68,3 +102,8 @@ this tree; without them they fail and mean nothing. Everything else passes.
   pool unchanged. On the FM-1 mk2 (flash 27): prints and plays.
 - 2026-12-11: build 2: LIVE (the hands' tracks from the generator, nothing written; the part page shows it; a deal
   is heard), the header says RUDI on a drum machine. Image 520272 B, RAM and pool unchanged.
+- 2026-12-14: build 3: the hands' dice (HANDS page), PACK (the project's pack a part, CHAIN / SHUFF, REPS, SLOTS, the
+  white keys fill it), RUDI on the 303s (TB-3PO's last three pages: the root and L INT as the hands, grace notes as
+  slides, 2X as ties). pattern_t + 8 bytes, older streams widened as they load (a build-2 backup is the test's
+  fixture). Image 526276 B, RAM 98120 of 98304 (the pages table moved to the pool), pool 334872 of 344064 (the undo
+  pool 1 KB smaller).

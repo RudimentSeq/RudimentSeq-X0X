@@ -167,15 +167,17 @@ static void fire_drum(seq_t *s, int k, int p, const seq_sink_t *o)
     uint32_t bit = 1u << (p & 31);
     int w = p >> 5;
     float vel = (d->accent[w] & bit) ? 1.0f : (float)s->accent_q7 / 127.0f;
-    uint32_t lmask, lhits;
-    int v, lacc;
-    rudi_live(&s->pat[s->ppat[k]], k, p, &lmask, &lhits, &lacc);   /* LIVE: the hands' tracks from the generator */
+    rudi_step_t rs;
+    int v;
+    rudi_live(&s->pat[s->ppat[k]], k, p, s->t[k].laps, s->packs, &rs);   /* LIVE: the hands' tracks from the generator */
+    if (rs.hits && !rudi_roll(rs.prob, &s->t[k].rng))
+        rs.hits = 0;                                                      /* the hand's dice said no */
     for (v = 0; v < NDRUM; v++) {
         float hv = vel;
-        if ((lmask >> v) & 1u) {
-            if (!((lhits >> v) & 1u))
+        if ((rs.mask >> v) & 1u) {
+            if (!((rs.hits >> v) & 1u))
                 continue;
-            if (lacc)
+            if (rs.accent)
                 hv = 1.0f;
         } else if (!(d->hit[v][w] & bit)) {
             continue;
@@ -192,15 +194,29 @@ static void fire_drum(seq_t *s, int k, int p, const seq_sink_t *o)
     }
 }
 
+/* the step 303 b plays at position p: its line's, or the generator's with RUDI LIVE on (into *tmp); *prob its hand's
+ * probability (RUDI_PRB_MAX: no dice) */
+static const bstep_t *bass_step(seq_t *s, int b, const bpart_t *bp, int p, bstep_t *tmp, uint8_t *prob)
+{
+    if (rudi_live_bass(&s->pat[s->ppat[TRK_BASS0 + b]], b, p, s->t[TRK_BASS0 + b].laps, s->packs, tmp, prob))
+        return tmp;
+    *prob = RUDI_PRB_MAX;
+    return &bp->step[p];
+}
+
 static void fire_bass(seq_t *s, int b, int p, uint32_t step_q8, uint32_t carry, const seq_sink_t *o)
 {
     seq_track_t *tr = &s->t[TRK_BASS0 + b];
     bpart_t *bp = bpart(s, b);
-    const bstep_t *st = &bp->step[p];
+    bstep_t tmp, tmp2;
+    uint8_t prob, prob2;
+    const bstep_t *st = bass_step(s, b, bp, p, &tmp, &prob);
     int gate = bstep_gate(st), note, hold, nx;
     uint8_t prev_slide = tr->held_note & 0x80u;     /* bit 7: the step that sounded slides on */
     if (s->mute & (1u << (MUTE_BASS0 + b)))
         gate = G_REST;
+    if (gate == G_NOTE && !rudi_roll(prob, &tr->rng))
+        gate = G_REST;                               /* RUDI LIVE: the hand's dice said no */
     if (gate == G_REST) {
         bass_release(s, b, o);
         tr->held_note = 0;
@@ -221,7 +237,7 @@ static void fire_bass(seq_t *s, int b, int p, uint32_t step_q8, uint32_t carry, 
         tr->sounding = 1;
     }
     nx = next_pos(s, TRK_BASS0 + b, p, 0);
-    hold = (st->flags & BS_SLIDE) || bstep_gate(&bp->step[nx]) == G_TIE;
+    hold = (st->flags & BS_SLIDE) || bstep_gate(bass_step(s, b, bp, nx, &tmp2, &prob2)) == G_TIE;
     tr->held_note = (uint8_t)((note & 0x7F) | ((st->flags & BS_SLIDE) ? 0x80 : 0));
     tr->to_off = hold ? 0 : carry + step_q8 / 2u;
 }
@@ -357,6 +373,8 @@ static uint32_t fire_step(seq_t *s, int t, const seq_sink_t *o)
         auto_mutate(s, t - TRK_BASS0);
     if (wrapped && (t == TRK_BRK || is_drum(t)))   /* (the 303s count theirs in auto_mutate) */
         tr->bars++;
+    if (wrapped)
+        tr->laps++;                                  /* RUDI's PACK: a pass of the part, whatever the pattern */
     if (changed & 1u)                                /* the 909's new pattern: its passes from 1 again, as */
         tr->bars = 0;                                /* restart() does for the others (probability cycles) */
     tr->pos = (uint8_t)p;
@@ -412,6 +430,7 @@ static void do_start(seq_t *s, int from_top, const seq_sink_t *o)
         if (from_top) {
             tr->started = 0;
             tr->bars = 0;
+            tr->laps = 0;
             tr->pp_dir = 1;
         }
         tr->to_off = 0;

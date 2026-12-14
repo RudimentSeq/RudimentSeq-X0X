@@ -1,14 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* RUDI: RudimentSeq's rudiments (rudimentseq.com) printed into a drum machine's steps. A rudiment is a
- * sticking: a row of hits for the right and the left hand (R L R R  L R L L ...), some accented, some
- * grace notes, some rests. Here each hand is a track of the 909 or the 808 (R: the snare, L: the
- * rimshot, by default), and PRINT writes the sticking along the part's steps, looping it to the part's
- * length: the hands' rows (replaced, or added to) and the accented hits into the accent row.
+/* RUDI: RudimentSeq's rudiments (rudimentseq.com) in a groovebox. A rudiment is a sticking: a row of hits for the right
+ * and the left hand (R L R R  L R L L ...), some accented, some grace notes, some rests. On the 909 and the 808 each
+ * hand is a track (R: the snare, L: the rimshot, by default); on a 303 the R hand is the root note (the TB-3PO page's
+ * ROOT and OCTAVE) and the L hand an interval above or below it (L INT), a grace note a slide into the next step.
  *
- * The settings live in the pattern (pattern.h): a kit's dpart_t rsv[0] is the rudiment, rsv[1] the two
- * tracks (R + 1 in the high nibble, L + 1 in the low one; 0 = the defaults), and pattern_t rsv[kit]
- * the flags below. A project saved before RUDI has zeros there: the first rudiment, the default tracks,
- * 1X, accents on, REPLACE. Nothing here runs in the audio ISR: PRINT is a main-loop edit, as a key is.
+ * PRINT writes the sticking along the part's steps, looped to the part's length; LIVE plays it straight from the
+ * generator instead of the steps (nothing written), so every knob turn is heard on the next step. Each hand has a
+ * probability (PRB R, PRB L: the dice decide hit by hit, live and when printing), and PACK walks a chain of up to 16
+ * rudiments, one every REPS passes of the part, in order (CHAIN) or shuffled afresh every lap (SHUFFLE).
+ *
+ * The settings live in the pattern (pattern.h), four parts (909, 808, 303 A, 303 B):
+ *   dpart_t rsv[0]      the kit's rudiment; rsv[1] its two tracks (R + 1 high nibble, L + 1 low; 0 = the defaults)
+ *   pattern_t rsv[kit]  the kit's flags (RUDI_F_*) and START in the high nibble
+ *   pattern_t rsv[2]    bit part: PACK on
+ *   pattern_t rudi[8]   RX_*: the hands' probabilities (a nibble each, 15 = always), and the 303s' rudiment, flags
+ *                       (RUDI_BF_* in the low nibble, L INT in the high one) and probabilities
+ * The packs are the project's, one a part (settings_t: rudi_pack_t), shared by its 32 patterns: a pattern says PACK
+ * on, the part's pack says what plays. A project saved before RUDI (or before build 3) loads with the defaults.
+ * Nothing here runs in the audio ISR but rudi_live / rudi_live_bass, pure functions of the step, the pass count and
+ * the settings (integer math, a table lookup, a 16-swap shuffle); the dice (rudi_roll) are the sequencer's.
  *
  * Copyright (C) 2026 Jem (jem@rudimentseq.com), RudimentSeq. The table (rudi_data.h) is RudimentSeq's. */
 #pragma once
@@ -33,33 +43,96 @@ typedef struct {
 #define RUDI_DEF_RUD 15               /* Single Paradiddle: what a fresh pattern prints */
 #define RUDI_DEF_R 1                  /* SD, in both kits' key order */
 #define RUDI_DEF_L 5                  /* RS */
+#define RUDI_NPARTS 4                 /* 909, 808, 303 A, 303 B (engine.h's PART_* order) */
+#define RUDI_PRB_MAX 15               /* a hand's probability: 0 never .. 15 always */
 
-/* pattern_t rsv[kit]: the flags */
+/* pattern_t rsv[kit]: a kit's flags */
 #define RUDI_F_2X 0x01u               /* a hit every second step (1X: every step) */
 #define RUDI_F_NOACC 0x02u            /* the accents stay out of the accent row */
 #define RUDI_F_ADD 0x04u              /* PRINT adds to the hands' rows (else it replaces them) */
 #define RUDI_F_LIVE 0x08u             /* LIVE: the hands' tracks play the rudiment itself, not their rows (nothing written) */
 
+/* pattern_t rudi[8] */
+#define RX_PRB0 0                     /* kit 0: PRB R in the high nibble, PRB L in the low */
+#define RX_PRB1 1                     /* kit 1 */
+#define RX_BASS 2                     /* 303 b at RX_BASS + 3 b: rud, flags | L INT << 4, PRB R << 4 | PRB L */
+#define RUDI_BF_LIVE 0x01u
+#define RUDI_BF_NOACC 0x02u
+#define RUDI_BF_2X 0x04u
+#define RUDI_NINT 16                  /* L INT: RUDI_INT[], semitones from the R hand's note */
+#define RUDI_DEF_INT 10               /* a fifth up */
+extern const int8_t RUDI_INT[RUDI_NINT];
+
 typedef struct {
     uint8_t rud;                      /* 0 .. RUDI_NUM - 1 */
-    uint8_t r_trk, l_trk;             /* 0 .. NDRUM - 1 */
+    uint8_t r_trk, l_trk;             /* a kit: 0 .. NDRUM - 1 */
     uint8_t rate2x;                   /* 0 = 1X, 1 = 2X */
-    uint8_t accent;                   /* 1 = accents into the accent row */
-    uint8_t add;                      /* 1 = ADD, 0 = REPLACE */
-    uint8_t start;                    /* the step the sticking starts on, 0 .. 15 */
+    uint8_t accent;                   /* 1 = accents into the accent row / BS_ACCENT */
+    uint8_t add;                      /* a kit: 1 = ADD, 0 = REPLACE */
+    uint8_t start;                    /* a kit: the step the sticking starts on, 0 .. 15 */
     uint8_t live;                     /* 1 = LIVE */
+    uint8_t prb_r, prb_l;             /* 0 .. RUDI_PRB_MAX */
+    uint8_t pack;                     /* 1 = the part's pack decides the rudiment, pass by pass */
+    uint8_t interval;                 /* a 303: the L hand's interval, RUDI_INT index */
 } rudi_cfg_t;
+
+/* a part's pack: the project's (settings_t), shared by its patterns */
+#define RUDI_PACK 16
+enum { RUDI_ORD_CHAIN, RUDI_ORD_SHUFFLE };
+typedef struct {
+    uint8_t slot[RUDI_PACK];          /* rudiments */
+    uint8_t order;                    /* RUDI_ORD_* */
+    uint8_t reps;                     /* passes of the part a slot plays, 1 .. 8 (0 reads as 1) */
+    uint8_t len;                      /* slots in use, 1 .. 16; 0 = never set: rudi_pack_defaults */
+    uint8_t rsv;
+} rudi_pack_t;
+
+/* what the generator plays on a step (rudi_live) */
+typedef struct {
+    uint32_t mask, hits;              /* bit v: the hands' tracks (their rows do not play); the one hitting now */
+    uint8_t accent, grace;            /* the hit's */
+    uint8_t hand;                     /* 0 R, 1 L */
+    uint8_t prob;                     /* its hand's probability, 0 .. RUDI_PRB_MAX (RUDI_PRB_MAX: no dice) */
+} rudi_step_t;
 
 const rudiment_t *rudi_get(int idx);              /* the rudiment (idx taken modulo RUDI_NUM) */
 const char *rudi_cat_name(int idx);
-void rudi_cfg_get(const pattern_t *p, int kit, rudi_cfg_t *c);
-void rudi_cfg_set(pattern_t *p, int kit, const rudi_cfg_t *c);
-/* the sticking written along the part's steps as the settings say: hits written (0: nothing to write) */
-int rudi_print(pattern_t *p, int kit);
+void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c);
+void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c);
+int rudi_is_bass(int part);
+/* the rudiment the part plays on pass `laps` (its pack's slot when PACK is on, else RUDMT); *slot: the slot, -1 none */
+int rudi_now(const pattern_t *p, int part, uint32_t laps, const rudi_pack_t *packs, int *slot);
+/* the sticking written along the part's steps as the settings say (a kit: the hands' rows and the accent row; a 303:
+ * the line), the dice rolled with `entropy` when a hand's probability is under RUDI_PRB_MAX: hits written */
+int rudi_print(pattern_t *p, int part, uint32_t entropy);
 /* a rudiment drawn at random from any entropy (time, key presses): the next DEAL */
 int rudi_deal(uint32_t entropy);
-/* LIVE (the audio ISR, and the drum grid's preview): what the generator plays on step s of the kit's part. 0 when LIVE
- * is off (the rows play as always). Else 1, with bit v of *mask set for the hands' tracks (their rows do not play), bit
- * v of *hits for the one that hits on this step (none: a rest, or between 2X steps), and *accent 1 if that hit is
- * accented (ACCENT on). Integer math and a table lookup: the same sticking PRINT writes */
-int rudi_live(const pattern_t *p, int kit, int s, uint32_t *mask, uint32_t *hits, int *accent);
+/* LIVE (the audio ISR, and the drum grid's preview): what the generator plays on step s of the kit's part on pass
+ * `laps` (the part's wraps since PLAY). 0 when LIVE is off (the rows play as always). Else 1 and *o filled: hits is
+ * 0 on a rest or between 2X steps. The same sticking PRINT writes; the caller rolls o->prob (rudi_roll) */
+int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack_t *packs, rudi_step_t *o);
+/* the same for 303 b: the step the generator plays (G_REST, G_NOTE with BS_ACCENT / BS_SLIDE, G_TIE between 2X
+ * steps) and its hand's probability. 0 when LIVE is off */
+int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_pack_t *packs, bstep_t *st, uint8_t *prob);
+/* the dice: 1 = the hit plays (prob of RUDI_PRB_MAX always, 0 never) */
+static inline uint32_t rudi_rand(uint32_t *r)
+{
+    uint32_t x = *r ? *r : 0x9e3779b9u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return *r = x;
+}
+static inline int rudi_roll(unsigned prob, uint32_t *r)
+{
+    return prob >= RUDI_PRB_MAX || (prob && (rudi_rand(r) >> 8) % RUDI_PRB_MAX < prob);
+}
+
+void rudi_pack_defaults(rudi_pack_t *k);
+int rudi_pack_len(const rudi_pack_t *k);          /* 1 .. 16 */
+int rudi_pack_reps(const rudi_pack_t *k);         /* 1 .. 8 */
+/* the slot pass `laps` plays: CHAIN in order, SHUFFLE in an order drawn afresh each lap (a pure function of the lap) */
+int rudi_pack_slot(const rudi_pack_t *k, uint32_t laps);
+void rudi_pack_deal(rudi_pack_t *k, uint32_t entropy);   /* every slot in use a random rudiment */
+/* a fresh pattern's rudi[8] and rsv[2] (pattern_init, and a project widened from before build 3: pattern_stream_widen) */
+void rudi_pattern_defaults(pattern_t *p);

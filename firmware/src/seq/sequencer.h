@@ -48,6 +48,7 @@
 #pragma once
 #include <stdint.h>
 #include "pattern.h"
+#include "rudi.h"                     /* rudi_pack_t */
 
 #define FS 44100u
 #define TRK_DRUM 0                    /* + kit: 0 = 909, 1 = 808 */
@@ -118,6 +119,7 @@ typedef struct {                      /* one part's runtime */
     uint32_t rng;                     /* DIR_RANDOM and auto-mutate */
     uint16_t bars;                    /* wraps since the pattern started (auto-mutate) */
     uint8_t ext_ticks;                /* external clock: ticks into this step */
+    uint16_t laps;                    /* passes of the part since PLAY, pattern changes included (RUDI's PACK) */
 } seq_track_t;
 
 typedef struct {
@@ -154,6 +156,7 @@ typedef struct {
     volatile uint8_t req_sync;        /* a tap: back to the quarter's start (seq_sync) */
     uint32_t mut_rng[NBASS];          /* auto-mutate random streams */
     uint8_t bass_notes_out[NBASS];    /* note echoed on MIDI, for the note off */
+    const rudi_pack_t *packs;         /* RUDI: the project's packs, RUDI_NPARTS of them (0: none) */
 } seq_t;
 
 void seq_init(seq_t *s, pattern_t *patterns);

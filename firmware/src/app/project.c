@@ -28,6 +28,10 @@ static const uint8_t STREAM_OBJ[] = {OBJ_PAT0, OBJ_PAT1, OBJ_SONG, OBJ_MOTION};
 #define STREAM_CAP (NSTREAM * (PLAT_STORE_MAX - 4u) - (STREAM_HDR - 4u))
 #define RAW_OFF __builtin_offsetof(project_t, pat)
 #define RAW_LEN (sizeof(project_t) - RAW_OFF)   /* the patterns and the arrangement, contiguous */
+/* RUDI build 3 widened pattern_t by rudi[8]: a stream saved before it (stock X0X, RUDI builds 1-2) has this raw length
+ * and is widened in place as it loads (pattern_stream_widen) */
+#define PAT_OLD (sizeof(pattern_t) - 8u)
+#define RAW_LEN_OLD (RAW_LEN - NPAT * 8u)
 typedef char raw_fits[(RAW_LEN < 0xFFFFu) ? 1 : -1];
 typedef char raw_contiguous[(__builtin_offsetof(project_t, arr) == RAW_OFF + sizeof proj.pat) ? 1 : -1];
 
@@ -50,6 +54,9 @@ void project_defaults(void)
     proj.set.stereo = PROJ_STEREO;
     proj.set.snd_rev = PROJ_SND_REV;
     engine_sound_defaults(&proj.sound);
+    for (i = 0; i < RUDI_NPARTS; i++)
+        rudi_pack_defaults(&proj.set.pack[i]);
+    seq.packs = proj.set.pack;              /* RUDI: the sequencer reads the packs from here */
     arrange_defaults();
     /* the 303 lines start empty, like the drums: OCT+ on TB-3PO (or keyboard mode) writes one */
     for (i = 0; i < NPAT; i++)
@@ -259,15 +266,17 @@ static int st_get(void *ctx)
 static int load_stream(int n, uint32_t prev)
 {
     uint8_t *raw = (uint8_t *)&proj + RAW_OFF;
-    uint32_t crc = get32(io_buf + 8), plen = get32(io_buf + 12);
+    uint32_t crc = get32(io_buf + 8), plen = get32(io_buf + 12), rl = get32(io_buf + 4);
     st_in_t s = {0, n, STREAM_HDR, plen, prev};
     lz_src_t src = {st_get, &s};
-    if (n < (int)STREAM_HDR || get32(io_buf + 4) != RAW_LEN || plen > STREAM_CAP)
+    if (n < (int)STREAM_HDR || (rl != RAW_LEN && rl != RAW_LEN_OLD) || plen > STREAM_CAP)
         return -1;
     stored_known[STREAM_OBJ[0]] = !(prev & 1u);
     stored_hash[STREAM_OBJ[0]] = hash_of(io_buf, (uint32_t)n);
-    if (lz_decompress(&src, raw, RAW_LEN) || crc32_of(raw, RAW_LEN) != crc)
+    if (lz_decompress(&src, raw, rl) || crc32_of(raw, rl) != crc)
         return -1;
+    if (rl == RAW_LEN_OLD)                           /* saved before RUDI build 3: the patterns widened, their new */
+        pattern_stream_widen(raw, PAT_OLD, (uint32_t)sizeof proj.arr);   /* bytes the defaults */
     packed_len = plen;
     return 0;
 }
@@ -505,6 +514,9 @@ int project_load(void)
         proj.set = set;
     else
         bad = 1;
+    for (i = 0; i < RUDI_NPARTS; i++)                 /* RUDI: packs a project saved before them never set */
+        if (!proj.set.pack[i].len)
+            rudi_pack_defaults(&proj.set.pack[i]);
     sound_ok = load_obj(OBJ_SOUND, &proj.sound, sizeof proj.sound) == 0;
     if (!sound_ok)
         bad = 1;

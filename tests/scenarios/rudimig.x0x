@@ -1,0 +1,38 @@
+# A project saved by RUDI build 2 (tests/fixtures/rudi_build2.x0b: a paradiddle printed on the 909, RUDMT 20, LIVE
+# on, backed up over USB) loads into build 3: its patterns widened in place (pattern_stream_widen), the print and the
+# settings kept, the new knobs at their defaults; a save in the new form reloads.
+wait 300
+restore tests/fixtures/rudi_build2.x0b
+wait 300
+expect restore_rc 0
+expect hit0.1.0 1
+expect hit0.1.2 1
+expect hit0.5.1 1
+expect hit0.5.4 1
+tap ARP
+wait 100
+expect view 2
+expect knobdef1 0
+expect knobdef4 0
+tap ARP
+tap ARP
+wait 100
+expect knobdef1 1
+expect knobdef2 1
+tap ARP
+wait 100
+expect knobdef1 1
+expect knobdef4 1
+# back to the first page (the host keeps the page over its reboot), then saved in the new form
+tap ARP
+wait 100
+tap SAVE
+wait 800
+reboot
+wait 300
+expect hit0.1.0 1
+expect hit0.5.4 1
+tap ARP
+wait 100
+expect knobdef1 0
+expect knobdef4 0

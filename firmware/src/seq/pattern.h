@@ -73,7 +73,8 @@ typedef struct {
     bpart_t bass[NBASS];
     brkpart_t brk;
     uint8_t swing;                    /* 0..100: 0 = straight (50 %), 100 = 75 % shuffle */
-    uint8_t rsv[3];
+    uint8_t rsv[3];                   /* RUDI (rudi.h): rsv[0..1] the kits' flags, rsv[2] the parts' PACK bits */
+    uint8_t rudi[8];                  /* RUDI build 3 (rudi.h RX_*): the hands' probabilities, the 303s' settings */
 } pattern_t;
 
 static inline int bstep_gate(const bstep_t *s) { return s->flags & BS_GATE_MASK; }
@@ -93,3 +94,7 @@ static inline int sm_any(const uint32_t *m)
 
 /* default empty pattern: 16 steps, straight, 303 lines empty with TB-3PO defaults */
 void pattern_init(pattern_t *p, uint32_t seed_a, uint32_t seed_b);
+/* a project stream saved with patterns of `old` bytes (before rudi[8]) widened in place: raw holds NPAT patterns of
+ * `old` bytes then arr_len bytes of arrangement, and has room for NPAT * sizeof(pattern_t) + arr_len. The arrangement
+ * moves up first, then each pattern from the last; the new bytes take a fresh pattern's values */
+void pattern_stream_widen(uint8_t *raw, uint32_t old, uint32_t arr_len);

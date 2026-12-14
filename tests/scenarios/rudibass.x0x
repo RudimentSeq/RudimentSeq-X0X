@@ -1,0 +1,84 @@
+# RUDI build 3 on a 303: after TB-3PO's two pages, the RUDI pages. LIVE plays the rudiment as the line (the R hand
+# the root, the L hand L INT from it, nothing written); OCT+ prints it; 2X ties; the dice; the PACK page's keys fill
+# slots; TB-3PO's own pages keep their OCT+.
+wait 300
+turn ALGO 2
+wait 100
+expect part 2
+tap ARP
+wait 100
+expect view 2
+tap ARP
+tap ARP
+wait 100
+shot b01_rudi.png
+# LIVE on an empty line: the 303 plays
+turn K4 1
+wait 100
+peakreset
+wav bass_live.wav
+tap PLAY
+wait 2000
+wavstop
+expect playing 1
+expect peak_db_max >-30
+expect gate0.0 0
+tap PLAY
+wait 100
+# PRINT: Single Paradiddle, R = A1 (33), L = a fifth up (40)
+tap OCT+
+wait 100
+expect gate0.0 1
+expect gate0.1 1
+expect gate0.15 1
+expect note0.0 33
+expect note0.1 40
+expect note0.2 33
+expect note0.3 33
+expect note0.4 40
+# 2X: a note every second step, held over the next
+turn K3 1
+wait 100
+tap OCT+
+wait 100
+expect gate0.0 1
+expect gate0.1 2
+expect gate0.2 1
+expect note0.2 40
+# L INT an octave down
+turn K2 -10 80
+wait 100
+tap OCT+
+wait 100
+expect note0.2 21
+turn K3 -1
+wait 100
+# HANDS: the L hand's dice at 0: only the R hand prints
+tap ARP
+wait 100
+turn K2 -15 80
+wait 100
+tap OCT+
+wait 100
+expect gate0.0 1
+expect gate0.1 0
+expect gate0.2 1
+expect gate0.3 1
+expect gate0.4 0
+# PACK: the keys fill slots here, they are not the keyboard
+tap ARP
+wait 100
+turn K1 1
+wait 100
+listen
+tapkey w3
+wait 100
+said SLOT 4
+shot b02_pack.png
+# round to TB-3PO's first page: OCT+ writes a new line, as ever
+tap ARP
+wait 100
+listen
+tap OCT+
+wait 100
+said NEW LINE

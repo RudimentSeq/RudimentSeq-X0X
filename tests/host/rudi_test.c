@@ -8,6 +8,17 @@
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
 
+/* rudi_live before build 3's PACK and dice: pass 0, no packs */
+static int live(const pattern_t *p, int kit, int s, uint32_t *mask, uint32_t *hits, int *acc)
+{
+    rudi_step_t o;
+    int r = rudi_live(p, kit, s, 0, 0, &o);
+    *mask = o.mask;
+    *hits = o.hits;
+    *acc = o.accent;
+    return r;
+}
+
 static int row_count(const uint32_t *m, int len)
 {
     int s, n = 0;
@@ -63,7 +74,7 @@ int main(void)
 
     /* PRINT: Single Paradiddle (R L R R  L R L L, accents on hits 1 and 5) onto SD / RS, 16 steps */
     pattern_init(&p, 1, 2);
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 16);
     for (s = 0; s < 16; s++) {
         static const uint8_t R[16] = {1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0};
@@ -83,7 +94,7 @@ int main(void)
     rudi_cfg_get(&p, 0, &c);
     c.rud = 0;                                            /* Single Stroke Roll: R L R L ... */
     rudi_cfg_set(&p, 0, &c);
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 16);
     for (s = 0; s < 16; s++) {
         CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], s) == (s % 2 == 0));
@@ -93,7 +104,7 @@ int main(void)
     CHECK(sm_get(p.drum[0].accent, 0));                   /* accents are never cleared by a print */
     c.add = 1; c.rud = RUDI_DEF_RUD;
     rudi_cfg_set(&p, 0, &c);
-    rudi_print(&p, 0);
+    rudi_print(&p, 0, 1u);
     CHECK(row_count(p.drum[0].hit[RUDI_DEF_R], 16) == 8 + 4);   /* the roll's 8 and the paradiddle's new 4 (L steps 1, 5, 9, 13 stay) */
     CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 3));
     printf("  ok   replace / add\n");
@@ -103,22 +114,22 @@ int main(void)
     rudi_cfg_get(&p, 0, &c);
     c.rate2x = 1;
     rudi_cfg_set(&p, 0, &c);
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 8);
     CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 1) && sm_get(p.drum[0].hit[RUDI_DEF_L], 2));
     c.rate2x = 0; c.start = 4;
     rudi_cfg_set(&p, 0, &c);
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 12);
     CHECK(!sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && !sm_get(p.drum[0].hit[RUDI_DEF_L], 3) && sm_get(p.drum[0].hit[RUDI_DEF_R], 4));
     c.start = 0;
     rudi_cfg_set(&p, 0, &c);
     p.drum[0].len = 64;
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 64);
     CHECK(sm_get(p.drum[0].hit[RUDI_DEF_L], 63) && sm_get(p.drum[0].hit[RUDI_DEF_R], 61));
     p.drum[0].len = 3;                                    /* a short part: 3 hits */
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 3);
     printf("  ok   2X, start, lengths\n");
 
@@ -127,7 +138,7 @@ int main(void)
     rudi_cfg_get(&p, 0, &c);
     c.l_trk = c.r_trk;
     rudi_cfg_set(&p, 0, &c);
-    n = rudi_print(&p, 0);
+    n = rudi_print(&p, 0, 1u);
     CHECK(n == 16 && row_count(p.drum[0].hit[RUDI_DEF_R], 16) == 16);
 
     /* every rudiment prints without a fault, on both kits, every rate */
@@ -135,7 +146,7 @@ int main(void)
         pattern_init(&p, 1, 2);
         c.rud = (uint8_t)i; c.r_trk = 1; c.l_trk = 5; c.rate2x = (uint8_t)(i & 1); c.accent = 1; c.add = 0; c.start = (uint8_t)(i & 15);
         rudi_cfg_set(&p, i & 1, &c);
-        n = rudi_print(&p, i & 1);
+        n = rudi_print(&p, i & 1, 1u);
         CHECK(n >= 0 && n <= 16);
     }
     /* LIVE: off, the rows play; on, the hands' tracks come from the generator: the paradiddle step by step, its
@@ -144,16 +155,16 @@ int main(void)
         uint32_t mask, hits;
         int acc;
         pattern_init(&p, 1, 2);
-        CHECK(!rudi_live(&p, 0, 0, &mask, &hits, &acc) && !mask && !hits);
+        CHECK(!live(&p, 0, 0, &mask, &hits, &acc) && !mask && !hits);
         rudi_cfg_get(&p, 0, &c);
         c.live = 1;
         rudi_cfg_set(&p, 0, &c);
         rudi_cfg_get(&p, 0, &d);
         CHECK(d.live == 1 && d.rud == RUDI_DEF_RUD);
-        CHECK(!rudi_live(&p, 1, 0, &mask, &hits, &acc));         /* the other kit: off */
+        CHECK(!live(&p, 1, 0, &mask, &hits, &acc));         /* the other kit: off */
         for (s = 0; s < 64; s++) {
             static const uint8_t R[8] = {1, 0, 1, 1, 0, 1, 0, 0};
-            CHECK(rudi_live(&p, 0, s, &mask, &hits, &acc) == 1);
+            CHECK(live(&p, 0, s, &mask, &hits, &acc) == 1);
             CHECK(mask == (1u << RUDI_DEF_R | 1u << RUDI_DEF_L));
             CHECK(hits == (R[s % 8] ? 1u << RUDI_DEF_R : 1u << RUDI_DEF_L));
             CHECK(acc == (s % 4 == 0));
@@ -162,19 +173,248 @@ int main(void)
             CHECK(!sm_any(p.drum[0].hit[i]));                     /* nothing written */
         c.rate2x = 1;
         rudi_cfg_set(&p, 0, &c);
-        CHECK(rudi_live(&p, 0, 0, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
-        CHECK(rudi_live(&p, 0, 1, &mask, &hits, &acc) && !hits);
-        CHECK(rudi_live(&p, 0, 2, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_L);
+        CHECK(live(&p, 0, 0, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R);
+        CHECK(live(&p, 0, 1, &mask, &hits, &acc) && !hits);
+        CHECK(live(&p, 0, 2, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_L);
         c.rate2x = 0; c.start = 4; c.accent = 0;
         rudi_cfg_set(&p, 0, &c);
-        CHECK(rudi_live(&p, 0, 3, &mask, &hits, &acc) && !hits && mask);
-        CHECK(rudi_live(&p, 0, 4, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R && !acc);
+        CHECK(live(&p, 0, 3, &mask, &hits, &acc) && !hits && mask);
+        CHECK(live(&p, 0, 4, &mask, &hits, &acc) && hits == 1u << RUDI_DEF_R && !acc);
         c.start = 0; c.rud = 3;                                   /* Multiple Bounce Roll: 2 hits, both hands */
         c.r_trk = c.l_trk = 0;
         rudi_cfg_set(&p, 0, &c);
-        CHECK(rudi_live(&p, 0, 0, &mask, &hits, &acc) && mask == 1u && hits == 1u);
-        CHECK(rudi_live(&p, 0, 1, &mask, &hits, &acc) && hits == 1u);
+        CHECK(live(&p, 0, 0, &mask, &hits, &acc) && mask == 1u && hits == 1u);
+        CHECK(live(&p, 0, 1, &mask, &hits, &acc) && hits == 1u);
         printf("  ok   live\n");
+    }
+
+
+    /* build 3: the hands' dice and PACK in the settings, every part; the 303s' interval */
+    {
+        int part;
+        pattern_init(&p, 1, 2);
+        for (part = 0; part < RUDI_NPARTS; part++) {
+            rudi_cfg_get(&p, part, &c);
+            CHECK(c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack && !c.live && c.accent && !c.rate2x);
+            CHECK(c.rud == RUDI_DEF_RUD);
+            CHECK(rudi_is_bass(part) == (part >= NKIT));
+            if (rudi_is_bass(part))
+                CHECK(c.interval == RUDI_DEF_INT);
+            c.prb_r = 3; c.prb_l = 0; c.pack = 1; c.live = 1; c.accent = 0; c.rate2x = 1; c.rud = 100; c.interval = 15;
+            rudi_cfg_set(&p, part, &c);
+            rudi_cfg_get(&p, part, &d);
+            CHECK(d.prb_r == 3 && d.prb_l == 0 && d.pack && d.live && !d.accent && d.rate2x && d.rud == 100);
+            CHECK(!rudi_is_bass(part) || d.interval == 15);
+            CHECK((p.rsv[2] >> part) & 1u);
+        }
+        for (part = 0; part < RUDI_NPARTS; part++) {    /* each part's own bytes: setting one left the others as set */
+            rudi_cfg_get(&p, part, &d);
+            CHECK(d.prb_r == 3 && d.pack && d.rud == 100);
+        }
+        rudi_cfg_get(&p, 0, &c);
+        c.pack = 0;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(p.rsv[2] == 0x0E);
+        printf("  ok   build 3 settings, %d parts\n", RUDI_NPARTS);
+    }
+
+    /* the dice: always, never, about the asked share */
+    {
+        uint32_t r = 77;
+        int k, hits = 0;
+        for (k = 0; k < 1000; k++) {
+            CHECK(rudi_roll(RUDI_PRB_MAX, &r));
+            CHECK(!rudi_roll(0, &r));
+            hits += rudi_roll(5, &r);                     /* a third */
+        }
+        CHECK(hits > 250 && hits < 420);
+        printf("  ok   dice: 5/15 -> %d of 1000\n", hits);
+    }
+
+    /* PRINT rolls the dice: the L hand at 0 writes nothing, the R hand everything */
+    pattern_init(&p, 1, 2);
+    rudi_cfg_get(&p, 0, &c);
+    c.prb_l = 0;
+    rudi_cfg_set(&p, 0, &c);
+    n = rudi_print(&p, 0, 5u);
+    CHECK(n == 8);
+    CHECK(row_count(p.drum[0].hit[RUDI_DEF_R], 16) == 8 && row_count(p.drum[0].hit[RUDI_DEF_L], 16) == 0);
+    c.prb_l = RUDI_PRB_MAX; c.prb_r = 7;
+    rudi_cfg_set(&p, 0, &c);
+    n = rudi_print(&p, 0, 9u);
+    CHECK(row_count(p.drum[0].hit[RUDI_DEF_L], 16) == 8 && row_count(p.drum[0].hit[RUDI_DEF_R], 16) < 8);
+    CHECK(rudi_print(&p, 0, 9u) == n);                    /* the same entropy: the same print */
+    printf("  ok   print with the dice\n");
+
+    /* the pack: the slot a pass plays; CHAIN in order, REPS passes each, SHUFFLE every slot once a lap, a new order */
+    {
+        rudi_pack_t pk;
+        uint32_t lap, j;
+        int seen[RUDI_PACK], same = 1, first[RUDI_PACK];
+        rudi_pack_defaults(&pk);
+        CHECK(rudi_pack_len(&pk) == 8 && rudi_pack_reps(&pk) == 1 && pk.order == RUDI_ORD_CHAIN);
+        CHECK(pk.slot[0] == RUDI_DEF_RUD);
+        for (j = 0; j < 20; j++)
+            CHECK(rudi_pack_slot(&pk, j) == (int)(j % 8));
+        pk.reps = 3;
+        for (j = 0; j < 48; j++)
+            CHECK(rudi_pack_slot(&pk, j) == (int)(j / 3 % 8));
+        pk.reps = 0;                                      /* reads as 1 */
+        pk.len = 0;                                       /* reads as 1 */
+        CHECK(rudi_pack_slot(&pk, 5) == 0);
+        pk.len = 16;
+        pk.order = RUDI_ORD_SHUFFLE;
+        for (lap = 0; lap < 6; lap++) {
+            for (j = 0; j < RUDI_PACK; j++)
+                seen[j] = 0;
+            for (j = 0; j < RUDI_PACK; j++) {
+                int sl = rudi_pack_slot(&pk, lap * RUDI_PACK + j);
+                CHECK(sl >= 0 && sl < RUDI_PACK);
+                seen[sl]++;
+                if (lap == 0)
+                    first[j] = sl;
+                else if (first[j] != sl)
+                    same = 0;
+                CHECK(rudi_pack_slot(&pk, lap * RUDI_PACK + j) == sl);   /* a pure function */
+            }
+            for (j = 0; j < RUDI_PACK; j++)
+                CHECK(seen[j] == 1);                      /* every slot once a lap */
+        }
+        CHECK(!same);                                     /* the laps differ */
+        pk.len = 1;
+        CHECK(rudi_pack_slot(&pk, 3) == 0);
+        rudi_pack_defaults(&pk);
+        rudi_pack_deal(&pk, 123u);
+        for (j = 0; j < 8; j++)
+            CHECK(pk.slot[j] < RUDI_NUM);
+        CHECK(pk.slot[8] == RUDI_DEF_RUD);                /* past LEN: untouched */
+        /* rudi_now: the pack's slot when PACK is on, RUDMT when off */
+        {
+            rudi_pack_t packs[RUDI_NPARTS];
+            int slot;
+            for (j = 0; j < RUDI_NPARTS; j++)
+                rudi_pack_defaults(&packs[j]);
+            pattern_init(&p, 1, 2);
+            CHECK(rudi_now(&p, 1, 7, packs, &slot) == RUDI_DEF_RUD && slot == -1);
+            rudi_cfg_get(&p, 1, &c);
+            c.pack = 1;
+            rudi_cfg_set(&p, 1, &c);
+            CHECK(rudi_now(&p, 1, 0, packs, &slot) == 15 && slot == 0);
+            CHECK(rudi_now(&p, 1, 1, packs, &slot) == 16 && slot == 1);
+            CHECK(rudi_now(&p, 1, 9, packs, &slot) == 16 && slot == 1);
+            CHECK(rudi_now(&p, 1, 9, 0, &slot) == RUDI_DEF_RUD && slot == -1);   /* no packs given */
+            {
+                rudi_step_t o;
+                rudi_live(&p, 1, 0, 1, packs, &o);         /* off: LIVE is off */
+                CHECK(!o.mask);
+                c.live = 1;
+                rudi_cfg_set(&p, 1, &c);
+                CHECK(rudi_live(&p, 1, 0, 1, packs, &o) && o.hits == 1u << RUDI_DEF_R);   /* Double Paradiddle: R first */
+                CHECK(rudi_live(&p, 1, 1, 1, packs, &o) && o.hits == 1u << RUDI_DEF_L && o.hand == 1);
+                CHECK(rudi_live(&p, 1, 2, 1, packs, &o) && o.hits == 1u << RUDI_DEF_R);
+                CHECK(rudi_live(&p, 1, 3, 1, packs, &o) && o.hits == 1u << RUDI_DEF_L);
+                CHECK(rudi_live(&p, 1, 4, 1, packs, &o) && o.hits == 1u << RUDI_DEF_R);
+                CHECK(rudi_live(&p, 1, 5, 1, packs, &o) && o.hits == 1u << RUDI_DEF_R);   /* R L R L R R */
+                CHECK(o.prob == RUDI_PRB_MAX);
+                c.prb_r = 4;
+                rudi_cfg_set(&p, 1, &c);
+                CHECK(rudi_live(&p, 1, 0, 1, packs, &o) && o.prob == 4);
+                CHECK(rudi_live(&p, 1, 1, 1, packs, &o) && o.prob == RUDI_PRB_MAX);
+            }
+        }
+        printf("  ok   pack\n");
+    }
+
+    /* the 303: LIVE's steps (root, the L hand's interval, accents, a grace note a slide, 2X a tie), and PRINT */
+    {
+        bstep_t st;
+        uint8_t prob;
+        int root;
+        pattern_init(&p, 1, 2);
+        root = 12 * (p.bass[0].gen.base_oct + 1) + p.bass[0].gen.root;
+        CHECK(!rudi_live_bass(&p, 0, 0, 0, 0, &st, &prob) && bstep_gate(&st) == G_REST);
+        rudi_cfg_get(&p, NKIT, &c);
+        c.live = 1;
+        rudi_cfg_set(&p, NKIT, &c);
+        CHECK(rudi_live_bass(&p, 0, 0, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE && st.note == root &&
+              (st.flags & BS_ACCENT) && prob == RUDI_PRB_MAX);
+        CHECK(rudi_live_bass(&p, 0, 1, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE && st.note == root + 7 &&
+              !(st.flags & BS_ACCENT));
+        CHECK(!rudi_live_bass(&p, 1, 1, 0, 0, &st, &prob));             /* 303 B: off */
+        c.interval = 0;                                                 /* an octave down */
+        c.accent = 0;
+        c.prb_l = 2;
+        rudi_cfg_set(&p, NKIT, &c);
+        CHECK(rudi_live_bass(&p, 0, 1, 0, 0, &st, &prob) && st.note == root - 12 && !(st.flags & BS_ACCENT) && prob == 2);
+        c.rate2x = 1;
+        rudi_cfg_set(&p, NKIT, &c);
+        CHECK(rudi_live_bass(&p, 0, 0, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE);
+        CHECK(rudi_live_bass(&p, 0, 1, 0, 0, &st, &prob) && bstep_gate(&st) == G_TIE && prob == RUDI_PRB_MAX);
+        CHECK(rudi_live_bass(&p, 0, 2, 0, 0, &st, &prob) && bstep_gate(&st) == G_NOTE && st.note == root - 12);
+        c.rate2x = 0;
+        c.rud = 19;                                                     /* Flam: grace notes */
+        rudi_cfg_set(&p, NKIT, &c);
+        {
+            const rudiment_t *fl = rudi_get(19);
+            int g = -1, h;
+            for (h = 0; h < fl->nHits; h++)
+                if (fl->hits[h].grace && fl->hits[h].hand >= 0)
+                    g = h;
+            CHECK(g >= 0);
+            CHECK(rudi_live_bass(&p, 0, g, 0, 0, &st, &prob) && (st.flags & BS_SLIDE));
+        }
+        /* PRINT: the line replaced by the sticking, 2X ties */
+        c.rud = RUDI_DEF_RUD; c.accent = 1; c.prb_l = RUDI_PRB_MAX; c.interval = RUDI_DEF_INT; c.live = 0;
+        rudi_cfg_set(&p, NKIT, &c);
+        p.bass[0].step[3].flags = G_NOTE;
+        n = rudi_print(&p, NKIT, 1u);
+        CHECK(n == 16);
+        for (s = 0; s < 16; s++) {
+            static const uint8_t R[16] = {1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0};
+            CHECK(bstep_gate(&p.bass[0].step[s]) == G_NOTE);
+            CHECK(p.bass[0].step[s].note == root + (R[s] ? 0 : 7));
+            CHECK(((p.bass[0].step[s].flags & BS_ACCENT) != 0) == (s % 4 == 0));
+        }
+        CHECK(bstep_gate(&p.bass[0].step[16]) == G_REST);               /* past the part's length */
+        c.rate2x = 1;
+        rudi_cfg_set(&p, NKIT, &c);
+        n = rudi_print(&p, NKIT, 1u);
+        CHECK(n == 8);
+        CHECK(bstep_gate(&p.bass[0].step[0]) == G_NOTE && bstep_gate(&p.bass[0].step[1]) == G_TIE);
+        CHECK(bstep_gate(&p.bass[0].step[14]) == G_NOTE && bstep_gate(&p.bass[0].step[15]) == G_TIE);
+        CHECK(bstep_gate(&p.bass[1].step[0]) == G_REST);                /* 303 B untouched */
+        printf("  ok   303\n");
+    }
+
+    /* a project stream saved before rudi[8]: the patterns widened in place, the arrangement moved up whole */
+    {
+        enum { OLD = sizeof(pattern_t) - 8, ARR = 300 };
+        static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
+        uint8_t arr[ARR];
+        pattern_t q[NPAT];
+        uint32_t b;
+        for (i = 0; i < NPAT; i++) {
+            pattern_init(&q[i], (uint32_t)i, (uint32_t)i + 1);
+            q[i].drum[0].hit[1][0] = 0x1010u + (uint32_t)i;
+            q[i].drum[0].rsv[0] = (uint8_t)(i + 3);
+            q[i].bass[1].step[5].note = (uint8_t)(40 + i);
+            q[i].swing = (uint8_t)i;
+            for (b = 0; b < OLD; b++)
+                raw[i * OLD + b] = ((uint8_t *)&q[i])[b];
+        }
+        for (b = 0; b < ARR; b++)
+            arr[b] = raw[NPAT * OLD + b] = (uint8_t)(b * 7 + 1);
+        pattern_stream_widen(raw, OLD, ARR);
+        for (i = 0; i < NPAT; i++) {
+            const pattern_t *w = (const pattern_t *)(raw + i * sizeof(pattern_t));
+            CHECK(!memcmp(w, &q[i], OLD));                /* the old bytes as they were */
+            rudi_cfg_get(w, 0, &c);
+            CHECK(c.rud == (i + 3) % RUDI_NUM && c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack);
+            rudi_cfg_get(w, NKIT + 1, &c);
+            CHECK(c.rud == RUDI_DEF_RUD && c.interval == RUDI_DEF_INT && !c.live && c.prb_r == RUDI_PRB_MAX);
+        }
+        CHECK(!memcmp(raw + NPAT * sizeof(pattern_t), arr, ARR));
+        printf("  ok   widen: %d patterns of %d -> %d bytes\n", NPAT, (int)OLD, (int)sizeof(pattern_t));
     }
 
     /* DEAL: in range, and not one rudiment every time */
