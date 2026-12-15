@@ -3519,7 +3519,10 @@ static void draw_drum(int band)
                     rbox(x + 2, y + 3, 8, 2, 1, C_LINE);
                 continue;
             }
-            box(x, y, 12, DROW - 2, hit ? (muted ? C_DIM : sel ? col : on_dim) : (s == ph ? C_DIM : C_LINE));
+            if (lrow && hit)                           /* LIVE's hit: hollow, it is played, not written */
+                frame(x, y, 12, DROW - 2, muted ? C_DIM : col);
+            else
+                box(x, y, 12, DROW - 2, hit ? (muted ? C_DIM : sel ? col : on_dim) : (s == ph ? C_DIM : C_LINE));
             if (hit && s == ph)
                 box(x + 2, y + 2, 8, DROW - 6, C_WHITE);
             if (hit && sel && ((lmarks >> c) & 1u))      /* the step's own values (p-locks): a notch */
@@ -3674,11 +3677,22 @@ static void draw_303(int band, int gen)
 {
     int b = bidx(), c, o = band * BAND_H, n;       /* o: drawn in the screen's rows, minus the band's */
     const bpart_t *bp = &cur_pat()->bass[b];
-    int ph = seq.playing ? eng_step[TRK_BASS0 + b] : -1, lo = 127, hi = 0;
+    int ph = seq.playing ? eng_step[TRK_BASS0 + b] : -1, lo = 127, hi = 0, live = 0;
     uint16_t col = part_col();
     uint32_t lmarks = gen ? 0 : lock_marks(-1, -1, ui.spage * 16);
     char t[40], *q = t;
+    bpart_t lb;                                    /* RUDI LIVE: the generator's line, drawn hollow instead of the written one */
+    rudi_cfg_t cf;
     (void)gen;
+    rudi_cfg_get(cur_pat(), ui.part, &cf);
+    if (cf.live) {
+        uint8_t pr;
+        lb = *bp;
+        for (c = 0; c < NSTEPS; c++)
+            rudi_live_bass(cur_pat(), b, c, seq.t[ui.part].laps, proj.set.pack, &lb.step[c], &pr);
+        bp = &lb;
+        live = 1;
+    }
     for (c = 0; c < bp->len && c < NSTEPS; c++)
         if (bstep_gate(&bp->step[c]) != G_REST) {
             if (bp->step[c].note < lo)
@@ -3712,11 +3726,19 @@ static void draw_303(int band, int gen)
         if (g != G_REST) {
             int hn = held_note_of(bp, s), y = note_y(hn, lo, hi) - o;
             uint16_t fc = s == ui.held_step ? C_WHITE : (st->flags & BS_ACCENT) ? col : dim(col, 9);
-            box(x, y, 12, 5, fc);
+            if (live)                                /* LIVE's note: hollow, it is played, not written */
+                frame(x, y, 12, 5, fc);
+            else
+                box(x, y, 12, 5, fc);
             if ((lmarks >> c) & 1u)                  /* the step's own values (p-locks): a notch */
                 cv_rect(x + 5, y - 3, 2, 2, C_WHITE);
-            if (g == G_TIE && c > 0)                 /* a tie: one brick with the note it holds */
-                cv_rect(col_x(c - 1) + 6, y, x - col_x(c - 1), 5, fc);
+            if (g == G_TIE && c > 0) {               /* a tie: one brick with the note it holds (hollow: its edges) */
+                if (live) {
+                    cv_rect(col_x(c - 1) + 6, y, x - col_x(c - 1), 1, fc);
+                    cv_rect(col_x(c - 1) + 6, y + 4, x - col_x(c - 1), 1, fc);
+                } else
+                    cv_rect(col_x(c - 1) + 6, y, x - col_x(c - 1), 5, fc);
+            }
             if ((st->flags & BS_SLIDE) && c < 15) {
                 int nx = s + 1 < bp->len ? s + 1 : 0, ny = note_y(bp->step[nx].note, lo, hi) - o;
                 cv_line(x + 11, y + 2, x + 14, ny + 2, C_WHITE);
