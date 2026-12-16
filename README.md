@@ -26,7 +26,8 @@ C, on X0X. The same engine runs on [Felucca](https://github.com/RudimentSeq/Rudi
 The FM-1 connects by USB; no extra hardware. Installing any firmware is at your own risk, as with X0X.
 
 - Download the `.fwsc` package from [releases](https://github.com/RudimentSeq/RudimentSeq-X0X/releases) and
-  check its md5 against the release notes.
+  check its md5 against the release notes. Current: r0.1 (2026-12-16), `rudimentseq-x0x-r0.1.fwsc`,
+  md5 `096612871d0b93f033da896d8cbddcf9`, tested on an FM-1 before release.
 - From this tree, with the FM-1 plugged in: `python3 tools/fm1_install.py PACKAGE.fwsc` (the same installer
   as X0X's; `--info` alone shows what is connected).
 - Going back: X0X's own [web installer](https://charlesvestal.github.io/fm1-x0x/install/) puts stock X0X or
