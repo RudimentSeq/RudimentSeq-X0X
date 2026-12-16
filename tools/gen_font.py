@@ -27,29 +27,29 @@ FONTSETS = {
                  ("XS", "ter-u12n.bdf", 12, 1, True, 32, 126),
                  ("S", "ter-u16n.bdf", 16, 1, True, 32, 126),
                  ("B", "ter-u16b.bdf", 16, 1, True, 32, 126),
-                 ("M", "ter-u24b.bdf", 24, 1, True, 32, 95),
+                 ("M", "ter-u24b.bdf", 24, 1, True, 32, 126),
                  ("L", "ter-u32b.bdf", 32, 1, True, 32, 57)],
     "barlow": [("T", "BarlowSemiCondensed-SemiBold.ttf", 10, 1, False, 32, 95),
                ("XS", "BarlowSemiCondensed-SemiBold.ttf", 12, 1, False, 32, 126),
                ("S", "BarlowSemiCondensed-Medium.ttf", 15, 1, False, 32, 126),
                ("B", "BarlowSemiCondensed-Bold.ttf", 15, 1, False, 32, 126),
-               ("M", "BarlowSemiCondensed-SemiBold.ttf", 23, 1, False, 32, 95),
+               ("M", "BarlowSemiCondensed-SemiBold.ttf", 23, 1, False, 32, 126),
                ("L", "BarlowSemiCondensed-Bold.ttf", 31, 1, False, 32, 57)],
     "inter": [("T", "Inter[opsz,wght].ttf@wght=600", 9, 1, False, 32, 95),
               ("XS", "Inter[opsz,wght].ttf@wght=600", 11, 1, False, 32, 126),
               ("S", "Inter[opsz,wght].ttf@wght=500", 14, 1, False, 32, 126),
               ("B", "Inter[opsz,wght].ttf@wght=700", 14, 1, False, 32, 126),
-              ("M", "Inter[opsz,wght].ttf@wght=650", 21, 1, False, 32, 95),
+              ("M", "Inter[opsz,wght].ttf@wght=650", 21, 1, False, 32, 126),
               ("L", "Inter[opsz,wght].ttf@wght=700", 29, 1, False, 32, 57)],
     "rajdhani": [("XS", "Rajdhani-Bold.ttf", 14, 1, False, 32, 126),
                  ("S", "Rajdhani-SemiBold.ttf", 17, 1, False, 32, 126),
                  ("B", "Rajdhani-Bold.ttf", 17, 1, False, 32, 126),
-                 ("M", "Rajdhani-Bold.ttf", 26, 1, False, 32, 95),
+                 ("M", "Rajdhani-Bold.ttf", 26, 1, False, 32, 126),
                  ("L", "Rajdhani-Bold.ttf", 35, 1, False, 32, 95)],
     "chakra": [("XS", "ChakraPetch-SemiBold.ttf", 11, 1, False, 32, 126),
                ("S", "ChakraPetch-Medium.ttf", 14, 1, False, 32, 126),
                ("B", "ChakraPetch-Bold.ttf", 14, 1, False, 32, 126),
-               ("M", "ChakraPetch-SemiBold.ttf", 21, 1, False, 32, 95),
+               ("M", "ChakraPetch-SemiBold.ttf", 21, 1, False, 32, 126),
                ("L", "ChakraPetch-Bold.ttf", 29, 1, False, 32, 95)],
 }
 import os  # noqa: E402
@@ -165,8 +165,9 @@ def render(ttf, px, scale, pixel, first, last):
 
 
 # X0X: the characters a face is ever drawn with, where that is fewer than its range: the others are
-# empty (no width, no bitmap). M shows knob values that are words (OFF, C#3, FWD, 1/16, LP 40%).
-KEEP = {"M": " #%+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
+# empty (no width, no bitmap). M shows knob values that are words (OFF, C#3, FWD, 1/16, LP 40%), and the
+# boot screen's RudimentSeq wordmark (gfx.c draw_splash): the lower case is for that.
+KEEP = {"M": " #%+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"}
 
 
 def main(out):

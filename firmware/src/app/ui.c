@@ -209,7 +209,7 @@ static const x0x_param_t GEN_P[NGEN] = {
  * pattern's (rudi_cfg_t); the kit's track names label the hands' knobs */
 enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, RD_LIVE, RD_PRBR, RD_PRBL, RD_PACK, RD_ORDER, RD_REPS,
        RD_SLOTS, RD_INT, NRD };
-static const char *const RRATE_N[RUDI_NRATES] = {"1X", "1.5X", "2X", "3X", "4X"};
+static const char *const RRATE_N[RUDI_NRATES] = {"1X", "1.33X", "1.5X", "1.67X", "2X", "2.5X", "3X", "3.5X", "4X"};   /* RUDI_RATE_UI order */
 static const char *const RMODE_N[] = {"REPL", "ADD"};
 static const char *const RORD_N[] = {"CHAIN", "SHUFF"};
 static const char *const RINT_N[RUDI_NINT] = {"-12", "-7", "-5", "-3", "-2", "UNI", "+2", "+3", "+4", "+5", "+7", "+9",
@@ -367,7 +367,7 @@ static int pref_get(pref_t r)
         case RD_RUD: return c.rud;
         case RD_R: return c.r_trk;
         case RD_L: return c.l_trk;
-        case RD_RATE: return c.rate;
+        case RD_RATE: return rudi_rate_ui(c.rate);
         case RD_ACC: return c.accent;
         case RD_MODE: return c.add;
         case RD_LIVE: return c.live;
@@ -473,7 +473,7 @@ static void pref_set(pref_t r, int v)
         case RD_RUD: c.rud = (uint8_t)v; break;
         case RD_R: c.r_trk = (uint8_t)v; break;
         case RD_L: c.l_trk = (uint8_t)v; break;
-        case RD_RATE: c.rate = (uint8_t)v; break;
+        case RD_RATE: c.rate = (uint8_t)rudi_rate_st(v); break;
         case RD_ACC: c.accent = (uint8_t)v; break;
         case RD_MODE: c.add = (uint8_t)v; break;
         case RD_LIVE: c.live = (uint8_t)v; break;
@@ -1791,7 +1791,7 @@ static void run_action(int act, int arg)
         say("PERF TEST: 15 SECONDS", 0);
         break;
     case ACT_ABOUT:
-        q = put_s(t, "X0X " X0X_VERSION " " RUDI_BUILD "  MEM ");
+        q = put_s(t, "X0X " X0X_VERSION " + " RUDI_BUILD " GPL-3  MEM ");
         q = put_s(put_i(q, project_mem_pct()), "%  CPU ");
         put_s(put_i(q, (int)plat_cpu_pct()), "%");
         say(t, 0);
@@ -3610,7 +3610,7 @@ static void draw_rudi(int band)
     if (t[0])
         cv_text(4, 111 - o, &FONT_XS, t, slot >= 0 ? C_WHITE : C_GRAY);
     q = put_s(t, cf.live ? "LIVE   " : "");
-    q = put_s(q, RRATE_N[cf.rate % RUDI_NRATES]);
+    q = put_s(q, RRATE_N[rudi_rate_ui(cf.rate)]);
     q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
     if (is_drum()) {
         q = put_s(q, cf.add ? "   ADD" : "   REPLACE");

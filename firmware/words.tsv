@@ -75,9 +75,13 @@ R HAND	right hand
 L HAND	left hand
 REPL	replace
 1X	every step
+1.33X	every one and a third steps
 1.5X	every one and a half steps
+1.67X	every one and two thirds steps
 2X	every second step
+2.5X	every two and a half steps
 3X	every third step
+3.5X	every three and a half steps
 4X	every fourth step
 RUDI	rudiments
 RUDIMENT	rudiment

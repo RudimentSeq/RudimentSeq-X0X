@@ -9,7 +9,8 @@ and both 303s. Everything X0X does is still here; X0X's own README follows below
 - **RUDI** on every instrument: press ARP on a drum machine (or go past TB-3PO's pages on a 303) and a
   rudiment's sticking becomes two tracks, right hand and left, printed into the steps or played **live** from
   the generator while the knobs change it.
-- **RATE** 1X, 1.5X, 2X, 3X, 4X: the same sticking stretched over the bar; a 303 holds its notes to the next hit.
+- **RATE** from 1X to 4X in nine steps (1.33X, 1.5X, 1.67X, 2X, 2.5X, 3X, 3.5X): the same sticking stretched over
+  the bar; a 303 holds its notes to the next hit.
 - **Dice** per hand, a **PACK** of 16 rudiments per part that walks or shuffles pass by pass, accents, grace
   notes as 303 slides.
 

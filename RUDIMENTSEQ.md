@@ -25,8 +25,8 @@ printed along the part's steps.
   The part page shows what LIVE plays on those two rows (their names in white, the hits hollow: played, not
   written; a solid brick is always a written step). Saved with the pattern.
 - **PRINT** page: RATE (1X: a hit a step; 1.5X: a hit every one and a half steps, the gaps 1, 2, 1, 2, so the sticking
-  walks in three-step feet over the bar; 2X: every second step; 3X, 4X: every third, fourth; above 1X a 303 note holds
-  to the next hit), ACCENT (the accented hits go into the accent row
+  walks in three-step feet over the bar; 2X: every second step; 3X, 4X: every third, fourth; build 6: 1.33X, 1.67X,
+  2.5X, 3.5X, nine rates 1X .. 4X on the knob; above 1X a 303 note holds to the next hit), ACCENT (the accented hits go into the accent row
   too; with LIVE, an accented hit plays at full velocity), MODE (REPL: the hands' rows are replaced; ADD: added to),
   START (the step the sticking starts on).
 - **OCT+** prints the rudiment, looped to the part's length. **OCT-** deals one at random and prints it; with LIVE
@@ -107,6 +107,12 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-16, build 6: four more rates, 1.33X, 1.67X (thirds: gaps 1 1 2, 1 2 2), 2.5X, 3.5X (gaps 2 3, 3 4), from one
+  rule (rudi.h: hit i on step (i * n) / 6, RUDI_RATE_N6); the knob runs 1X .. 4X ascending (RUDI_RATE_UI) while the
+  stored ids keep build 4's order, the new ones after 4X, so a saved rate stays what it was. The boot screen's stamp is
+  the RudimentSeq wordmark as the web app writes it, Rudiment in the logo's cyan, Seq in its yellow (FONT_M gained the
+  lower case for it: tools/gen_font.py KEEP). ABOUT says "X0X 1.3.1 + RUDI BUILD 6 GPL-3". Jem's ghost-note report
+  (2026-12-16) was TB-3PO's MUTATE (stock), not a bug. No storage change.
 - 2026-12-15, build 5: LIVE's hits are hollow (ui.c draw_drum: the hands' rows; draw_303: the roll shows the live
   line, hollow, instead of the written one, a tie as two edges). Jem had cleared a part and still saw the hands' rows
   full: those were LIVE's. No storage change.

@@ -396,8 +396,25 @@ int main(void)
         uint32_t mask, hits;
         int acc, s, n, i, hit;
         static const int P15[8] = {0, 1, 3, 4, 6, 7, 9, 10};
+        static const int P133[7] = {0, 1, 2, 4, 5, 6, 8}, P167[7] = {0, 1, 3, 5, 6, 8, 10};
+        static const int P25[7] = {0, 2, 5, 7, 10, 12, 15}, P35[5] = {0, 3, 7, 10, 14};
         for (i = 0; i < 8; i++)
             CHECK(rudi_rate_pos(RUDI_RATE_15X, i) == P15[i]);
+        for (i = 0; i < 7; i++)                                           /* build 6: thirds and halves, one rule */
+            CHECK(rudi_rate_pos(RUDI_RATE_133X, i) == P133[i] && rudi_rate_pos(RUDI_RATE_167X, i) == P167[i] &&
+                  rudi_rate_pos(RUDI_RATE_25X, i) == P25[i]);
+        for (i = 0; i < 5; i++)
+            CHECK(rudi_rate_pos(RUDI_RATE_35X, i) == P35[i]);
+        for (i = 0; i < 16; i++)                                          /* every rate: pos and at agree on every step */
+            for (s = 0; s < 64; s++) {
+                int r = i % RUDI_NRATES, held = rudi_rate_at(r, s, &hit), k;
+                CHECK(hit >= 0 && held >= 0 && rudi_rate_pos(r, hit) + held == s && rudi_rate_pos(r, hit + 1) > s);
+                for (k = 0; k < RUDI_NRATES; k++)
+                    CHECK(rudi_rate_ui(rudi_rate_st(k)) == k && rudi_rate_st(rudi_rate_ui(k)) == k);
+            }
+        CHECK(rudi_rate_at(RUDI_RATE_35X, 6, &hit) == 3 && hit == 1);     /* 3.5X: hit 1 on 3, held 4 5 6 */
+        CHECK(rudi_rate_at(RUDI_RATE_25X, 5, &hit) == 0 && hit == 2);
+        CHECK(rudi_rate_ui(RUDI_RATE_3X) == 6 && rudi_rate_st(1) == RUDI_RATE_133X);   /* the knob: 1X .. 4X ascending */
         CHECK(rudi_rate_pos(RUDI_RATE_3X, 5) == 15 && rudi_rate_pos(RUDI_RATE_4X, 3) == 12 && rudi_rate_pos(RUDI_RATE_1X, 9) == 9);
         CHECK(rudi_rate_at(RUDI_RATE_15X, 0, &hit) == 0 && hit == 0);
         CHECK(rudi_rate_at(RUDI_RATE_15X, 1, &hit) == 0 && hit == 1);
@@ -492,7 +509,7 @@ int main(void)
             for (i = 0; i < ARR; i++)
                 CHECK(raw[NPAT * sizeof(pattern_t) + i] == (uint8_t)(i * 7));
         }
-        printf("  ok   rates 1.5X 3X 4X, the build-3 rate byte, widen 3 -> 4\n");
+        printf("  ok   rates 1.33X .. 4X (one rule, the knob order), the build-3 rate byte, widen 3 -> 4\n");
     }
 
     /* a project stream saved before rudi[8]: the patterns widened in place, the arrangement moved up whole */

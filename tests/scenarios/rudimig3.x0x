@@ -13,7 +13,7 @@ expect view 2
 expect knobval4 1
 tap ARP
 wait 100
-expect knobval1 2
+expect knobval1 4
 tap ARP
 wait 100
 expect knobval2 10
@@ -24,9 +24,9 @@ tap ARP
 wait 100
 tap ARP
 wait 100
-turn K1 1 80
+turn K1 2 80
 wait 100
-expect knobval1 3
+expect knobval1 6
 tap SAVE
 wait 800
 reboot
@@ -36,4 +36,4 @@ expect hit0.1.0 1
 tap ARP
 wait 100
 expect view 2
-expect knobval1 3
+expect knobval1 6

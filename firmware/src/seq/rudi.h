@@ -37,7 +37,7 @@ typedef struct {
     const rudi_hit_t *hits;
 } rudiment_t;
 
-#define RUDI_BUILD "RUDI BUILD 5"       /* the splash and ABOUT: this fork's build (RUDIMENTSEQ.md) */
+#define RUDI_BUILD "RUDI BUILD 6"       /* the splash and ABOUT: this fork's build (RUDIMENTSEQ.md) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
@@ -59,36 +59,35 @@ typedef struct {
 #define RX_BASS 2                     /* 303 b at RX_BASS + 3 b: rud, flags | L INT << 4, PRB R << 4 | PRB L */
 #define RX_RATE 8                     /* build 4: part's RATE + 1 (RUDI_RATE_*); 0 = a build-3 pattern: by its 2X flag */
 #define RX_N 12                       /* pattern_t rudi[RX_N] */
-/* RATE: how the sticking falls on the steps. 1.5X: a hit every one and a half steps (the gaps 1, 2, 1, 2 ..: three
- * steps to two hits, a sticking over 4/4 in three-step feet); 3X and 4X: a hit every third / fourth step */
-enum { RUDI_RATE_1X, RUDI_RATE_15X, RUDI_RATE_2X, RUDI_RATE_3X, RUDI_RATE_4X, RUDI_NRATES };
+/* RATE: how the sticking falls on the steps: hit i on step (i * n) / 6, n sixths of a step a hit. 1X: a hit a step;
+ * 1.5X: every one and a half (the gaps 1, 2, 1, 2 ..: a sticking over 4/4 in three-step feet); 2X, 3X, 4X: every
+ * second, third, fourth step; build 6: 1.33X and 1.67X (gaps 1 1 2, 1 2 2: a triplet lilt over the 16th grid), 2.5X
+ * and 3.5X (gaps 2 3, 3 4). The ids are the stored order (the rate byte): the build-6 rates come after 4X so a
+ * saved 3X stays 3X; RUDI_RATE_UI is the knob's order, 1X .. 4X ascending. */
+enum { RUDI_RATE_1X, RUDI_RATE_15X, RUDI_RATE_2X, RUDI_RATE_3X, RUDI_RATE_4X,
+       RUDI_RATE_133X, RUDI_RATE_167X, RUDI_RATE_25X, RUDI_RATE_35X, RUDI_NRATES };
+static const uint8_t RUDI_RATE_N6[RUDI_NRATES] = {6, 9, 12, 18, 24, 8, 10, 15, 21};          /* sixths a hit */
+static const uint8_t RUDI_RATE_UI[RUDI_NRATES] = {RUDI_RATE_1X, RUDI_RATE_133X, RUDI_RATE_15X, RUDI_RATE_167X,
+                                                  RUDI_RATE_2X, RUDI_RATE_25X, RUDI_RATE_3X, RUDI_RATE_35X, RUDI_RATE_4X};
 /* the step (from the start) of hit i at that rate */
-static inline int rudi_rate_pos(int rate, int i)
-{
-    switch (rate) {
-    case RUDI_RATE_15X: return (i * 3) / 2;
-    case RUDI_RATE_2X: return i * 2;
-    case RUDI_RATE_3X: return i * 3;
-    case RUDI_RATE_4X: return i * 4;
-    default: return i;
-    }
-}
+static inline int rudi_rate_pos(int rate, int i) { return (i * (int)RUDI_RATE_N6[rate % RUDI_NRATES]) / 6; }
 /* step s (from the start) at that rate: 0 and *hit = the hit there, else the steps since the hit before (held) */
 static inline int rudi_rate_at(int rate, int s, int *hit)
 {
-    int g, r;
-    switch (rate) {
-    case RUDI_RATE_15X:
-        g = s / 3;
-        r = s % 3;
-        *hit = 2 * g + (r > 0);
-        return r == 2;
-    case RUDI_RATE_2X: *hit = s / 2; return s % 2;
-    case RUDI_RATE_3X: *hit = s / 3; return s % 3;
-    case RUDI_RATE_4X: *hit = s / 4; return s % 4;
-    default: *hit = s; return 0;
-    }
+    int n = RUDI_RATE_N6[rate % RUDI_NRATES], i = (6 * (s + 1) + n - 1) / n - 1;   /* the last hit on or before s */
+    *hit = i;
+    return s - (i * n) / 6;
 }
+/* the knob's position of a rate, and back */
+static inline int rudi_rate_ui(int rate)
+{
+    int k;
+    for (k = 0; k < RUDI_NRATES; k++)
+        if (RUDI_RATE_UI[k] == rate)
+            return k;
+    return 0;
+}
+static inline int rudi_rate_st(int ui) { return RUDI_RATE_UI[ui % RUDI_NRATES]; }
 #define RUDI_BF_LIVE 0x01u
 #define RUDI_BF_NOACC 0x02u
 #define RUDI_BF_2X 0x04u

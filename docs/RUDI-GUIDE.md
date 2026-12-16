@@ -4,7 +4,7 @@ X0X is Charles Vestal's groovebox firmware for the M-VAVE FM-1: a 909, an 808, t
 This fork adds **RUDI**, RudimentSeq's drum rudiments, to all four instruments. Everything X0X does is still
 there; the [X0X manual](MANUAL.md) covers it. This guide covers what is new.
 
-![The boot screen: a paradiddle in the hand colours, X0X, the parts, the RudimentSeq stamp and the RUDI build](img/rudi/splash.png)
+![The boot screen: a paradiddle in the hand colours, X0X, the parts, the RudimentSeq wordmark and the RUDI build](img/rudi/splash.png)
 
 ## What a rudiment does here
 
@@ -78,15 +78,17 @@ press REC, then SEL to confirm.
 
 ![The PRINT page at 1.5X: the sticking walks in three-step feet over the bar](img/rudi/print-15x.png)
 
+![The PRINT page at 2.5X: the gaps 2, 3, 2, 3](img/rudi/print-25x.png)
+
 | Knob | What it does |
 |---|---|
-| RATE | 1X: a hit a step. 1.5X: a hit every one and a half steps, the gaps 1, 2, 1, 2. 2X, 3X, 4X: a hit every second, third, fourth step. |
+| RATE | 1X: a hit a step. 1.5X: a hit every one and a half steps, the gaps 1, 2, 1, 2. 2X, 3X, 4X: a hit every second, third, fourth step. 2.5X and 3.5X: the gaps 2, 3 and 3, 4. 1.33X and 1.67X: the gaps 1, 1, 2 and 1, 2, 2, a triplet lilt over the 16th grid. Nine rates, 1X to 4X. |
 | ACCENT | On: accented hits go into the accent row too. With LIVE, an accented hit plays at full velocity. |
 | MODE | REPL: the hands' rows are replaced. ADD: the hits are added to what is there. |
 | START | The step the sticking starts on, 1 to 16. |
 
 RATE is the knob to play with. The same sticking at 1.5X lands in places a 16-step grid never puts anything,
-and 3X stretches a paradiddle over three bars. A triplet rudiment prints onto the 16th grid as it is; give the
+3X stretches a paradiddle over three bars, and 2.5X comes round against the bar only every five bars. A triplet rudiment prints onto the 16th grid as it is; give the
 part a triplet RATE on SEQ for the real feel.
 
 ## The HANDS page
