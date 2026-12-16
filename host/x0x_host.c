@@ -1208,7 +1208,7 @@ int main(int argc, char **argv)
         else if (!strcmp(cmd, "wavstop"))
             wav_close();
         else if (!strcmp(cmd, "splash")) {           /* the boot screen (gfx.c draw_splash), for a shot */
-            draw_splash(RUDI_BUILD);
+            draw_splash(RUDI_VERSION);
         } else if (!strcmp(cmd, "shot")) {
             snprintf(out, sizeof out, "%s/%s", dir, a);
             png_write(out);

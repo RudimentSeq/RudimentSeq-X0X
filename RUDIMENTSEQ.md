@@ -107,6 +107,11 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-16, build 7 (the r0.1 release candidate): the boot screen's grey line is the release (RUDI_VERSION "r0.1",
+  rudi.h; the build number RUDI_BUILD stays in the tree and the package name), ABOUT says "RUDI r0.1 MEM n% CPU n%".
+  Fix: builds 3-6 made ABOUT's text 46 characters, past ui.msg[28] (into msg_until, touched, the overlay byte) and
+  run_action's t[44]; stock's is 25. The text is now at most 27 (a typedef next to ui asserts it at compile time).
+  Image 532072 B, RAM and pool unchanged. No storage change.
 - 2026-12-16, build 6: four more rates, 1.33X, 1.67X (thirds: gaps 1 1 2, 1 2 2), 2.5X, 3.5X (gaps 2 3, 3 4), from one
   rule (rudi.h: hit i on step (i * n) / 6, RUDI_RATE_N6); the knob runs 1X .. 4X ascending (RUDI_RATE_UI) while the
   stored ids keep build 4's order, the new ones after 4X, so a saved rate stays what it was. The boot screen's stamp is

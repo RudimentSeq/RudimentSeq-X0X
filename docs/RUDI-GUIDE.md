@@ -4,7 +4,7 @@ X0X is Charles Vestal's groovebox firmware for the M-VAVE FM-1: a 909, an 808, t
 This fork adds **RUDI**, RudimentSeq's drum rudiments, to all four instruments. Everything X0X does is still
 there; the [X0X manual](MANUAL.md) covers it. This guide covers what is new.
 
-![The boot screen: a paradiddle in the hand colours, X0X, the parts, the RudimentSeq wordmark and the RUDI build](img/rudi/splash.png)
+![The boot screen: a paradiddle in the hand colours, X0X, the parts, the RudimentSeq wordmark and the release](img/rudi/splash.png)
 
 ## What a rudiment does here
 

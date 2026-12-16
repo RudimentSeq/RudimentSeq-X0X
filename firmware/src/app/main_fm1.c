@@ -404,7 +404,7 @@ static void fm1_main(void)
     }
     lcd_init();
     palette_set(1);
-    draw_splash(RUDI_BUILD);                        /* RudimentSeq: X0X's boot screen with the stamp (gfx.c) */
+    draw_splash(RUDI_VERSION);                        /* RudimentSeq: X0X's boot screen with the stamp (gfx.c) */
     if (x0x_dbg.magic != DBG_MAGIC) {
         memset(&x0x_dbg, 0, sizeof x0x_dbg);
         x0x_dbg.magic = DBG_MAGIC;

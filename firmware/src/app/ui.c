@@ -79,6 +79,8 @@ typedef struct {
     uint8_t song_sel;                  /* the SONG screen's bar */
 } ui_t;
 static ui_t ui;
+/* ABOUT's longest text ("RUDI r0.1 MEM 100% CPU 100%") fits ui.msg: builds 3-6 wrote past it (and run_action's t) */
+typedef char about_fits_msg[sizeof("RUDI " RUDI_VERSION " MEM 100% CPU 100%") <= sizeof(ui.msg) ? 1 : -1];
 static uint8_t any_button;             /* a button has been pressed since power-on (the footer's first line) */
 #define FOOT_GAP 7                     /* between the footer's parts */
 static uint16_t footer_text(const char **a, const char **b, const char **c);
@@ -1791,8 +1793,10 @@ static void run_action(int act, int arg)
         say("PERF TEST: 15 SECONDS", 0);
         break;
     case ACT_ABOUT:
-        q = put_s(t, "X0X " X0X_VERSION " + " RUDI_BUILD " GPL-3  MEM ");
-        q = put_s(put_i(q, project_mem_pct()), "%  CPU ");
+        /* RudimentSeq: the release in front of X0X's figures. The header holds 27 characters (ui.msg): the
+ * build number is in RUDIMENTSEQ.md and the package name, X0X's own version on the editor's INFO. */
+        q = put_s(t, "RUDI " RUDI_VERSION " MEM ");
+        q = put_s(put_i(q, project_mem_pct()), "% CPU ");
         put_s(put_i(q, (int)plat_cpu_pct()), "%");
         say(t, 0);
         break;
