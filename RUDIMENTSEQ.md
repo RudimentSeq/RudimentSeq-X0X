@@ -2,10 +2,15 @@
 
 This tree is a fork of [X0X](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal (itself a fork of
 [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita), with RudimentSeq's rudiments added to the drum
-machines. GPL-3.0-only, as X0X and Felucca are (LICENSE, LICENSING.md). Private development for now; if it is ever
-released, the whole source goes with it, under its own name (X0X is Charles's), with every credit kept.
+machines and the 303s. GPL-3.0-only, as X0X and Felucca are (LICENSE, LICENSING.md). The modifications are
+Copyright (C) 2026 RudimentSeq (rudimentseq.com), released under the same licence. This file is the notice of
+modification that section 5(a) of the licence asks for: the changes are listed under Changes below, build by build.
 
-Contact: jem@rudimentseq.com. The rudiments and their table are RudimentSeq's (rudimentseq.com).
+Upstream base: X0X v1.3.1, commit 37dbb02 ("Newer FM-1s' screen: M-VAVE's own ST7789V setup after the reset").
+Every credit X0X carries is kept; X0X is Charles Vestal's name and work, and this fork is not X0X.
+
+Contact: jem@rudimentseq.com. The rudiments and their table are RudimentSeq's (rudimentseq.com). The user guide
+is docs/RUDI-GUIDE.md; this file is the developer's notes.
 
 ## RUDI: rudiments into the drums
 

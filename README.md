@@ -1,3 +1,47 @@
+# RudimentSeq on X0X
+
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+
+**X0X with drum rudiments.** This is a fork of [X0X](https://github.com/charlesvestal/fm1-x0x), Charles
+Vestal's groovebox firmware for the M-VAVE FM-1, with RudimentSeq's 174 rudiments added to the 909, the 808
+and both 303s. Everything X0X does is still here; X0X's own README follows below. What is new:
+
+- **RUDI** on every instrument: press ARP on a drum machine (or go past TB-3PO's pages on a 303) and a
+  rudiment's sticking becomes two tracks, right hand and left, printed into the steps or played **live** from
+  the generator while the knobs change it.
+- **RATE** 1X, 1.5X, 2X, 3X, 4X: the same sticking stretched over the bar; a 303 holds its notes to the next hit.
+- **Dice** per hand, a **PACK** of 16 rudiments per part that walks or shuffles pass by pass, accents, grace
+  notes as 303 slides.
+
+Read the **[RUDI guide](docs/RUDI-GUIDE.md)** (illustrated). The changes, build by build, are in
+[RUDIMENTSEQ.md](RUDIMENTSEQ.md).
+
+RudimentSeq began as a web app ([rudimentseq.com](https://rudimentseq.com)); this is its rudiment engine in
+C, on X0X. The same engine runs on [Felucca](https://github.com/RudimentSeq/RudimentSeq-FM1) and in
+[VCV Rack](https://github.com/RudimentSeq). Contact: jem@rudimentseq.com.
+
+## Install
+
+The FM-1 connects by USB; no extra hardware. Installing any firmware is at your own risk, as with X0X.
+
+- Download the `.fwsc` package from [releases](https://github.com/RudimentSeq/RudimentSeq-X0X/releases) and
+  check its md5 against the release notes.
+- From this tree, with the FM-1 plugged in: `python3 tools/fm1_install.py PACKAGE.fwsc` (the same installer
+  as X0X's; `--info` alone shows what is connected).
+- Going back: X0X's own [web installer](https://charlesvestal.github.io/fm1-x0x/install/) puts stock X0X or
+  M-VAVE's firmware back. A project saved here does not load in stock X0X (its patterns are wider), so back it
+  up first with `tools/x0x_backup.py`.
+- If the FM-1 will not start: hold OCT- and OCT+ for five seconds while switching on, then run
+  `tools/fm1_rescue.py`, or use M-VAVE's updater.
+
+## Licence
+
+GPL-3.0-only, as X0X and Felucca. The modifications are Copyright (C) 2026 RudimentSeq; the notice of
+modification is [RUDIMENTSEQ.md](RUDIMENTSEQ.md), the origins of everything else are in
+[LICENSING.md](LICENSING.md). If you pass on a build of this, pass on the source with it.
+
+---
+
 # X0X for the M-VAVE FM-1
 
 X0X turns the M-VAVE FM-1 into a groovebox: a **909**, an **808**, two **303s** with an acid line

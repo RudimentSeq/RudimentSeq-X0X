@@ -1,0 +1,162 @@
+# RudimentSeq on X0X: the guide
+
+X0X is Charles Vestal's groovebox firmware for the M-VAVE FM-1: a 909, an 808, two 303s and a break player.
+This fork adds **RUDI**, RudimentSeq's drum rudiments, to all four instruments. Everything X0X does is still
+there; the [X0X manual](MANUAL.md) covers it. This guide covers what is new.
+
+![The boot screen: a paradiddle in the hand colours, X0X, the parts, the RudimentSeq stamp and the RUDI build](img/rudi/splash.png)
+
+## What a rudiment does here
+
+A rudiment is a sticking: a row of hits for the right and the left hand. R L R R  L R L L is a single
+paradiddle. Some hits are accented, some are grace notes, some are rests. There are 174 of them in 11 banks,
+from the 40 standard rudiments to RudimentSeq's extended set, in 16ths or triplets.
+
+On a drum machine each hand becomes a track: the right hand on the snare, the left on the rim shot, to start.
+On a 303 the right hand plays the root note and the left hand an interval above or below it. The sticking is
+either **printed** into the steps, where you can edit it like any X0X pattern, or played **live** from the
+generator, where it is never written and the knobs change it while it plays.
+
+## Finding RUDI
+
+Select the 909 or the 808 with the ALGORITHM knob and press **ARP**. On a drum machine ARP opens the rudiment
+generator, the way it opens TB-3PO on a 303. Press ARP again for the next page: RUDIMENT, PRINT, HANDS, PACK.
+On a 303, ARP opens TB-3PO as before, and its last three pages are RUDI's.
+
+The header says RUDI while you are on these pages. Hold any button for a moment and the screen explains it.
+
+## The RUDIMENT page
+
+![The RUDIMENT page: Single Paradiddle, its family, grid and hit count, the hands' tracks, and the sticking on the step grid](img/rudi/rudiment.png)
+
+The view shows the rudiment's name and number, its family, its grid (16th or triplet) and how many hits it
+has, then the two hands' tracks, then the sticking on the step grid: hits 1 to 16 on the upper row, 17 to 32
+below. The right hand's brick sits above the line, the left hand's below. An accent is white, a grace note is
+nicked, a rest is a dash.
+
+| Knob | What it does |
+|---|---|
+| RUDMT | The rudiment, 1 to 174. |
+| R TRK | The right hand's track. |
+| L TRK | The left hand's track. |
+| LIVE | On: the hands play from the generator while PLAY runs. See below. |
+
+**Keys on this page.** The white keys pick a rudiment of the current bank, 16 a bank. The black keys pick the
+right hand's track, and sound it; hold ENV and a black key picks the left hand's. The footer reminds you.
+
+**OCT+** prints the rudiment into the part. **OCT-** deals one at random and prints it.
+
+![After OCT+: the header says SGL PDL: PRINTED](img/rudi/printed.png)
+
+Press **SEQ** to see the result on the part page. The snare and the rim shot now carry the paradiddle, looped
+to the part's length, and you can edit the steps like any pattern.
+
+![The part page after a print: the paradiddle on SD and RS as solid steps](img/rudi/part-printed.png)
+
+Printing is an edit like any other: hold HOME and press REC to undo it.
+
+## LIVE
+
+Turn **LIVE** on and the two hand tracks stop reading their steps. While PLAY runs they play the rudiment
+straight from the generator, pass by pass, and nothing is written. Every knob on the RUDI pages changes what
+you hear at once, which is where the fun is: change the rudiment, the rate or the hands while it plays.
+
+![The part page with LIVE on: the hands' rows show the generator's hits as hollow bricks, their names in white](img/rudi/part-live.png)
+
+On the part page the hands' rows show what the generator is about to play. Their names turn white and the
+hits are hollow. A solid brick is always a written step, a hollow one is always LIVE's. The other tracks play
+their steps as usual, so a kick and hats underneath are yours to program.
+
+With LIVE on, **OCT-** deals a new rudiment and you hear it at once; nothing is printed. OCT+ still prints.
+
+![After a deal with LIVE on: Congas Samba 1, heard, not written](img/rudi/dealt.png)
+
+LIVE is saved with the pattern. To hear a printed part again, turn LIVE off. To empty a part, hold SAVE and
+press REC, then SEL to confirm.
+
+## The PRINT page
+
+![The PRINT page at 1.5X: the sticking walks in three-step feet over the bar](img/rudi/print-15x.png)
+
+| Knob | What it does |
+|---|---|
+| RATE | 1X: a hit a step. 1.5X: a hit every one and a half steps, the gaps 1, 2, 1, 2. 2X, 3X, 4X: a hit every second, third, fourth step. |
+| ACCENT | On: accented hits go into the accent row too. With LIVE, an accented hit plays at full velocity. |
+| MODE | REPL: the hands' rows are replaced. ADD: the hits are added to what is there. |
+| START | The step the sticking starts on, 1 to 16. |
+
+RATE is the knob to play with. The same sticking at 1.5X lands in places a 16-step grid never puts anything,
+and 3X stretches a paradiddle over three bars. A triplet rudiment prints onto the 16th grid as it is; give the
+part a triplet RATE on SEQ for the real feel.
+
+## The HANDS page
+
+![The HANDS page: PRB R 100 %, PRB L 60 %](img/rudi/hands.png)
+
+| Knob | What it does |
+|---|---|
+| PRB R | The right hand's probability, 0 to 100 %. |
+| PRB L | The left hand's probability. |
+| ACCENT | On a 303: accents on or off (the drums have it on PRINT). |
+
+The dice roll hit by hit. Live, a hand plays a hit only when its dice say so; a print writes only the hits
+that won. 100 % is the plain sticking. Thin out one hand and the groove opens up.
+
+## The PACK page
+
+![The PACK page: PACK ON, slots 1 to 4 filled with Congas Samba 1, the one playing marked white](img/rudi/pack.png)
+
+A pack is a list of up to 16 rudiments the part walks through, pass by pass. Each part has one for the whole
+project.
+
+| Knob | What it does |
+|---|---|
+| PACK | On: the pack decides the rudiment, pass by pass, instead of RUDMT. |
+| ORDER | CHAIN: the slots in order. SHUFF: a new order every lap through the pack. |
+| REPS | Passes of the part each slot plays, 1 to 8. |
+| SLOTS | Slots in use, 1 to 16. |
+
+**White key n** puts the knob's rudiment into slot n, and takes SLOTS up to n if it was lower. **OCT-** deals
+the whole pack. While PACK plays, the RUDIMENT page shows the slot's rudiment with "PACK 3/8 CHAIN" under the
+sticking. Passes are counted from PLAY, across pattern changes, so a song walks the pack too.
+
+## RUDI on the 303s
+
+![The 303's RUDIMENT page: R plays A1, L plays E2 (+7)](img/rudi/303-rudiment.png)
+
+Press ARP on a 303 and go past TB-3PO's two pages. The RUDIMENT page has RUDMT, L INT, RATE and LIVE; then
+HANDS and PACK as on the drums.
+
+The right hand plays the root note, set by ROOT and OCTAVE on TB-3PO's SCALE page. The left hand plays
+**L INT** from it, -12 to +19 semitones, a fifth up by default. An accented hit is a 303 accent, a grace note
+slides into the next step, a rest is a rest. Above 1X a note holds to the next hit: a 303 at 3X plays long,
+singing notes, and a slow turn of RATE while it plays is a jam in itself.
+
+![LIVE on at 3X](img/rudi/303-live-3x.png)
+
+LIVE replaces the line while it plays and writes nothing. The roll shows the live line hollow, a held note as
+two edge lines across the gap.
+
+![The 303 roll with LIVE on at 3X: hollow notes, held across the gaps](img/rudi/303-roll-3x.png)
+
+OCT+ prints the line, replacing it. OCT- deals. The keys stay the 303's keyboard on these pages, except on
+PACK, where the white keys fill slots.
+
+## Quick reference
+
+| Do this | To get |
+|---|---|
+| ARP on a drum machine | The RUDI pages. Again: the next page. |
+| ARP on a 303, past TB-3PO's two pages | The 303's RUDI pages. |
+| White key (RUDIMENT page) | A rudiment of the bank. |
+| Black key / ENV + black key (drums) | The R / L hand's track. |
+| OCT+ | Print the rudiment. |
+| OCT- | Deal one at random (LIVE on: heard only). On PACK: deal the pack. |
+| LIVE on | The hands play from the generator, nothing written, hollow on the part page. |
+| White key (PACK page) | Fill that slot with the knob's rudiment. |
+| HOME + REC | Undo a print, a clear, anything. |
+| SAVE + REC, then SEL | Clear the selected part in this pattern. |
+
+Everything on these pages is saved with the pattern, the packs with the project. A project from stock X0X
+loads here with RUDI off everywhere. The other way round does not work: this fork's patterns are a few
+bytes wider, so back your project up (tools/x0x_backup.py) before going back to stock X0X.
