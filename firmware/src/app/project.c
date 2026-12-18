@@ -28,12 +28,15 @@ static const uint8_t STREAM_OBJ[] = {OBJ_PAT0, OBJ_PAT1, OBJ_SONG, OBJ_MOTION};
 #define STREAM_CAP (NSTREAM * (PLAT_STORE_MAX - 4u) - (STREAM_HDR - 4u))
 #define RAW_OFF __builtin_offsetof(project_t, pat)
 #define RAW_LEN (sizeof(project_t) - RAW_OFF)   /* the patterns and the arrangement, contiguous */
-/* RUDI build 3 widened pattern_t by rudi[8], build 4 by 4 more: a stream saved before (stock X0X, RUDI builds 1-2:
- * PAT_OLD1; build 3: PAT_OLD2) has that raw length and is widened in place as it loads (pattern_stream_widen) */
-#define PAT_OLD1 (sizeof(pattern_t) - 12u)
-#define PAT_OLD2 (sizeof(pattern_t) - 4u)
-#define RAW_LEN_OLD1 (RAW_LEN - NPAT * 12u)
-#define RAW_LEN_OLD2 (RAW_LEN - NPAT * 4u)
+/* RUDI build 3 widened pattern_t by rudi[8], build 4 by 4 more, build 9 by 4 more: a stream saved before (stock X0X,
+ * RUDI builds 1-2: PAT_OLD1; build 3: PAT_OLD2; builds 4-8: PAT_OLD3) has that raw length and is widened in place as
+ * it loads (pattern_stream_widen) */
+#define PAT_OLD1 (sizeof(pattern_t) - 16u)
+#define PAT_OLD2 (sizeof(pattern_t) - 8u)
+#define PAT_OLD3 (sizeof(pattern_t) - 4u)
+#define RAW_LEN_OLD1 (RAW_LEN - NPAT * 16u)
+#define RAW_LEN_OLD2 (RAW_LEN - NPAT * 8u)
+#define RAW_LEN_OLD3 (RAW_LEN - NPAT * 4u)
 typedef char raw_fits[(RAW_LEN < 0xFFFFu) ? 1 : -1];
 typedef char raw_contiguous[(__builtin_offsetof(project_t, arr) == RAW_OFF + sizeof proj.pat) ? 1 : -1];
 
@@ -271,14 +274,16 @@ static int load_stream(int n, uint32_t prev)
     uint32_t crc = get32(io_buf + 8), plen = get32(io_buf + 12), rl = get32(io_buf + 4);
     st_in_t s = {0, n, STREAM_HDR, plen, prev};
     lz_src_t src = {st_get, &s};
-    if (n < (int)STREAM_HDR || (rl != RAW_LEN && rl != RAW_LEN_OLD1 && rl != RAW_LEN_OLD2) || plen > STREAM_CAP)
+    if (n < (int)STREAM_HDR || (rl != RAW_LEN && rl != RAW_LEN_OLD1 && rl != RAW_LEN_OLD2 && rl != RAW_LEN_OLD3) ||
+        plen > STREAM_CAP)
         return -1;
     stored_known[STREAM_OBJ[0]] = !(prev & 1u);
     stored_hash[STREAM_OBJ[0]] = hash_of(io_buf, (uint32_t)n);
     if (lz_decompress(&src, raw, rl) || crc32_of(raw, rl) != crc)
         return -1;
-    if (rl != RAW_LEN)                               /* saved before RUDI build 3 / 4: the patterns widened, their new */
-        pattern_stream_widen(raw, rl == RAW_LEN_OLD1 ? PAT_OLD1 : PAT_OLD2, (uint32_t)sizeof proj.arr);   /* bytes the defaults */
+    if (rl != RAW_LEN)                               /* saved before RUDI build 3 / 4 / 9: the patterns widened, their new */
+        pattern_stream_widen(raw, rl == RAW_LEN_OLD1 ? PAT_OLD1 : rl == RAW_LEN_OLD2 ? PAT_OLD2 : PAT_OLD3,
+                             (uint32_t)sizeof proj.arr);   /* bytes the defaults */
     packed_len = plen;
     return 0;
 }

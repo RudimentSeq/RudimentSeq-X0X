@@ -13,6 +13,9 @@ and both 303s. Everything X0X does is still here; X0X's own README follows below
   the bar; a 303 holds its notes to the next hit.
 - **Dice** per hand, a **PACK** of 16 rudiments per part that walks or shuffles pass by pass, accents, grace
   notes as 303 slides.
+- **RUDI on the break**: ARP on the BREAK opens its RUDI pages; the hands are two slices of loop A (R SLC,
+  L SLC), OCT+ prints the sticking as the bar's 16ths with their slice pinned, LIVE plays the chop with
+  nothing written. The dice, the packs and the rates work as on the drums.
 - **Sound dice**: in a drum machine's or a 303's list (EDIT, then SEL), DICE THIS TRACK and DICE THE SOUND
   roll the sound pots at random, as far as DICE says; the mix, tuning and volume stay, and HOME + REC undoes
   a roll whole.

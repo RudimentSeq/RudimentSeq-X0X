@@ -386,7 +386,7 @@ static void s_bon(void *x, int p, int note, int acc, int sl)
 }
 static void s_boff(void *x, int p) { (void)x; bass303_note_off(&b303[p]); }
 static uint8_t brk_applied[BRK_NSET];  /* the pattern settings the break was last given */
-static void s_brk(void *x, int s16, int bar, float spb, int en)
+static void s_brk(void *x, int s16, int bar, float spb, int en, int slice)
 {
     const brkpart_t *bp = &seq.pat[seq.ppat[TRK_BRK]].brk;
     int i;
@@ -395,13 +395,14 @@ static void s_brk(void *x, int s16, int bar, float spb, int en)
     (void)x;
     if (brk_hold)
         return;
-    breaks_set_quiet(&brk, bp->steps == 0 || (seq.mute & (1u << MUTE_BRK)));   /* unheard: stop decoding */
+    breaks_set_quiet(&brk, (bp->steps == 0 && !rudi_brk_live(&seq.pat[seq.ppat[TRK_BRK]])) ||
+                               (seq.mute & (1u << MUTE_BRK)));   /* unheard: stop decoding (RUDI LIVE plays with no step on) */
     for (i = 0; i < BRK_NSET; i++)       /* follow the playing pattern's settings (12 compares) */
         if (bp->set[i] != brk_applied[i]) {
             brk_applied[i] = bp->set[i];
             breaks_set(&brk, i, bp->set[i]);
         }
-    breaks_pin(&brk, (int)bp->slice[s16 & 15] - 1);   /* the step's own slice, if it has one */
+    breaks_pin(&brk, slice >= 0 ? slice : (int)bp->slice[s16 & 15] - 1);   /* RUDI LIVE's slice, else the step's own, if any */
     breaks_step(&brk, s16, bar, spb, en);
 }
 static void s_brkstop(void *x) { (void)x; breaks_stop(&brk); }

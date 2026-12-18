@@ -14,7 +14,7 @@ const char *rudi_cat_name(int idx)
     return c < NUM_CATS ? CATS[c] : "";
 }
 
-int rudi_is_bass(int part) { return part >= NKIT && part < RUDI_NPARTS; }
+int rudi_is_bass(int part) { return part >= NKIT && part < NKIT + NBASS; }
 
 void rudi_pattern_defaults(pattern_t *p)
 {
@@ -27,16 +27,28 @@ void rudi_pattern_defaults(pattern_t *p)
         x[1] = (uint8_t)(RUDI_DEF_INT << 4);          /* a fifth; not LIVE, accents on, 1X */
         x[2] = 0xFF;
     }
-    for (k = 0; k < RUDI_NPARTS; k++)
+    for (k = 0; k < RUDI_BRK; k++)
         p->rudi[RX_RATE + k] = RUDI_RATE_1X + 1;
     p->rsv[2] = 0;                                    /* no pack on */
+    rudi_brk_defaults(p);
+}
+
+/* the break's RUDI (build 9): Single Paradiddle over slices 1 and 2, 1X, both hands always, not LIVE */
+void rudi_brk_defaults(pattern_t *p)
+{
+    p->brk.rsv[0] = RUDI_DEF_RUD;
+    p->brk.rsv[1] = 0;
+    p->rudi[RX_BRK] = (RUDI_RATE_1X + 1) << 4;
+    p->rudi[RX_BRK_PRB] = 0xFF;
+    p->rudi[RX_BRK_PRB + 1] = p->rudi[RX_BRK_PRB + 2] = 0;
 }
 
 void rudi_pattern_widen(pattern_t *p, uint32_t old)
 {
     if (old + RX_N <= sizeof(pattern_t))              /* no rudi[] at all (stock X0X, builds 1-2): all the defaults */
         rudi_pattern_defaults(p);
-    /* else build 3's: the rate bytes stay 0 = by the 2X flag */
+    else                                              /* builds 3-8: the break's RUDI bytes (build 9) take their */
+        rudi_brk_defaults(p);                         /* defaults; a build-3 stream's rate bytes stay 0 = by the 2X flag */
 }
 
 /* the rate byte (RATE + 1; 0: a build-3 pattern, 1X or 2X by its flag) */
@@ -69,6 +81,20 @@ void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c)
         c->live = (f & RUDI_F_LIVE) != 0;
         c->start = (uint8_t)(f >> 4);                  /* the high nibble: 0 .. 15 */
         prb = p->rudi[RX_PRB0 + k];
+    } else if (k == RUDI_BRK) {                        /* the break: brkpart_t rsv[2] and RX_BRK (build 9) */
+        unsigned t = p->brk.rsv[1], f = p->rudi[RX_BRK];
+        c->rud = (uint8_t)(p->brk.rsv[0] % RUDI_NUM);
+        if (t) {                                       /* R + 1 in the high nibble, L + 1 in the low: 0 = the defaults */
+            c->r_trk = (uint8_t)(((t >> 4) - 1u) & 7u);
+            c->l_trk = (uint8_t)(((t & 15u) - 1u) & 7u);
+        } else {
+            c->r_trk = RUDI_DEF_BR;
+            c->l_trk = RUDI_DEF_BL;
+        }
+        c->live = (f & RUDI_BF_LIVE) != 0;
+        c->accent = 0;                                 /* the break has no accent */
+        c->rate = rate_of(f >> 4, 0);
+        prb = p->rudi[RX_BRK_PRB];
     } else {
         const uint8_t *x = &p->rudi[RX_BASS + 3 * (k - NKIT)];
         c->rud = (uint8_t)(x[0] % RUDI_NUM);
@@ -87,6 +113,13 @@ void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c)
     unsigned k = (unsigned)part % RUDI_NPARTS;
     uint8_t prb = (uint8_t)((c->prb_r & 15u) << 4 | (c->prb_l & 15u));
     p->rsv[2] = (uint8_t)((p->rsv[2] & ~(1u << k)) | ((c->pack ? 1u : 0u) << k));
+    if (k == RUDI_BRK) {                               /* the break (build 9) */
+        p->brk.rsv[0] = (uint8_t)(c->rud % RUDI_NUM);
+        p->brk.rsv[1] = (uint8_t)(((c->r_trk & 7u) + 1u) << 4 | ((c->l_trk & 7u) + 1u));
+        p->rudi[RX_BRK] = (uint8_t)((c->live ? RUDI_BF_LIVE : 0u) | (c->rate % RUDI_NRATES + 1u) << 4);
+        p->rudi[RX_BRK_PRB] = prb;
+        return;
+    }
     p->rudi[RX_RATE + k] = (uint8_t)(c->rate % RUDI_NRATES + 1u);
     if (k < NKIT) {
         dpart_t *d = &p->drum[k];
@@ -244,13 +277,39 @@ static int print_bass(pattern_t *p, int b, const rudi_cfg_t *c, uint32_t *rng)
     return n;
 }
 
+/* the break (build 9): the sticking over the bar's 16 steps from step 1: a hit turns its 16th on and pins the hand's
+ * slice there; the rest of the bar is off (the gate shuts between hits: the chop). Replaces what was there */
+static int print_brk(pattern_t *p, const rudi_cfg_t *c, uint32_t *rng)
+{
+    brkpart_t *b = &p->brk;
+    const rudiment_t *rd = &RUDIMENTS[c->rud];
+    int s, i, n = 0;
+    if (rd->nHits < 1)
+        return 0;
+    b->steps = 0;
+    for (s = 0; s < 16; s++)
+        b->slice[s] = 0;
+    for (i = 0; (s = rudi_rate_pos(c->rate, i)) < 16; i++) {
+        const rudi_hit_t *h = &rd->hits[i % rd->nHits];
+        if (h->hand < 0)
+            continue;                                      /* a rest */
+        if (!rudi_roll(h->hand ? c->prb_l : c->prb_r, rng))
+            continue;                                      /* the dice said no */
+        b->steps |= 1u << s;
+        b->slice[s] = (uint8_t)((h->hand ? c->l_trk : c->r_trk) % 8u + 1u);
+        n++;
+    }
+    return n;
+}
+
 int rudi_print(pattern_t *p, int part, uint32_t entropy)
 {
     rudi_cfg_t c;
     uint32_t rng = entropy * 2654435761u + 0x9e3779b9u;
     unsigned k = (unsigned)part % RUDI_NPARTS;
     rudi_cfg_get(p, (int)k, &c);
-    return k < NKIT ? print_kit(p, (int)k, &c, &rng) : print_bass(p, (int)(k - NKIT), &c, &rng);
+    return k < NKIT ? print_kit(p, (int)k, &c, &rng)
+         : k == RUDI_BRK ? print_brk(p, &c, &rng) : print_bass(p, (int)(k - NKIT), &c, &rng);
 }
 
 /* ---- LIVE ----------------------------------------------------------------------------------- */
@@ -289,6 +348,23 @@ int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack
     o->grace = h->grace != 0;
     o->hand = (uint8_t)h->hand;
     o->prob = h->hand ? c.prb_l : c.prb_r;
+    return 1;
+}
+
+int rudi_live_brk(const pattern_t *p, int s, uint32_t laps, const rudi_pack_t *packs, int *slice, uint8_t *prob)
+{
+    rudi_cfg_t c;
+    const rudi_hit_t *h;
+    int slot, held;
+    *slice = -1;
+    *prob = RUDI_PRB_MAX;
+    rudi_cfg_get(p, RUDI_BRK, &c);
+    if (!c.live)
+        return 0;
+    if (!hit_at(&RUDIMENTS[rudi_now(p, RUDI_BRK, laps, packs, &slot)], s & 15, 0, c.rate, &h, &held))
+        return 1;
+    *slice = (h->hand ? c.l_trk : c.r_trk) % 8;
+    *prob = h->hand ? c.prb_l : c.prb_r;
     return 1;
 }
 

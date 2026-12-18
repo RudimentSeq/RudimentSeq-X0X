@@ -1,0 +1,63 @@
+# A project saved by RUDI build 8 (tests/fixtures/rudi_build8.x0b: a 909 print at RATE 2X, PRB L 10, LIVE on; break steps
+# 1-8 on with slices pinned on steps 1 (5) and 5 (3); DICE at 70 %) loads into build 9: its patterns widened by the
+# break's RUDI bytes (pattern_stream_widen), everything kept, the break's RUDI at its defaults; a save reloads the same.
+wait 300
+restore tests/fixtures/rudi_build8.x0b
+wait 300
+expect restore_rc 0
+expect hit0.1.0 1
+expect brk0 1
+expect brk7 1
+expect brk8 0
+expect brkslice0 5
+expect brkslice4 3
+expect dice 198
+tap ARP
+wait 100
+expect view 2
+expect knobval4 1
+tap ARP
+wait 100
+expect knobval1 4
+tap ARP
+wait 100
+expect knobval2 10
+# the break's RUDI: Single Paradiddle over slices 1 and 2, 1X, both hands always, LIVE off
+tap HOME
+turn ALGO 4
+expect part 4
+tap ARP
+wait 100
+expect knobval1 15
+expect knobval2 0
+expect knobval3 1
+expect knobval4 0
+tap ARP
+wait 100
+expect knobval1 0
+tap ARP
+wait 100
+expect knobval1 15
+expect knobval2 15
+# saved in the new form and back after a reboot
+tap GLO
+wait 100
+tap SEL
+wait 1500
+reboot
+wait 300
+expect brkslice0 5
+expect hit0.1.0 1
+expect dice 198
+turn ALGO 4
+tap ARP
+wait 100
+expect page 2
+expect knobval1 15
+expect knobval2 15
+tap ARP
+tap ARP
+wait 100
+expect page 0
+expect knobval1 15
+expect knobval3 1

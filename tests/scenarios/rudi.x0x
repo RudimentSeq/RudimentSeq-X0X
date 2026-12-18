@@ -63,11 +63,13 @@ tap ARP
 wait 100
 shot r04_print_page.png
 expect helpfits 1
-# the break has no generator: ALGO to it leaves the generator view, and ARP there only says so
+# ALGO to the break leaves the generator view; ARP there opens the break's own RUDI pages (build 9: rudibrk.x0x)
 turn ALGO 3
 wait 100
 expect part 4
 expect view 1
 tap ARP
 wait 100
-expect view 1
+expect view 2
+expect page 0
+expect knobval1 15

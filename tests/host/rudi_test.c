@@ -195,9 +195,10 @@ int main(void)
         pattern_init(&p, 1, 2);
         for (part = 0; part < RUDI_NPARTS; part++) {
             rudi_cfg_get(&p, part, &c);
-            CHECK(c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack && !c.live && c.accent && c.rate == RUDI_RATE_1X);
+            CHECK(c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX && !c.pack && !c.live && c.rate == RUDI_RATE_1X);
+            CHECK(c.accent == (part != RUDI_BRK));          /* the break has no accent */
             CHECK(c.rud == RUDI_DEF_RUD);
-            CHECK(rudi_is_bass(part) == (part >= NKIT));
+            CHECK(rudi_is_bass(part) == (part >= NKIT && part < NKIT + NBASS));
             if (rudi_is_bass(part))
                 CHECK(c.interval == RUDI_DEF_INT);
             c.prb_r = 3; c.prb_l = 0; c.pack = 1; c.live = 1; c.accent = 0; c.rate = RUDI_RATE_4X; c.rud = 100; c.interval = 15;
@@ -214,7 +215,7 @@ int main(void)
         rudi_cfg_get(&p, 0, &c);
         c.pack = 0;
         rudi_cfg_set(&p, 0, &c);
-        CHECK(p.rsv[2] == 0x0E);
+        CHECK(p.rsv[2] == 0x1E);
         printf("  ok   build 3 settings, %d parts\n", RUDI_NPARTS);
     }
 
@@ -485,9 +486,10 @@ int main(void)
         c.rate = RUDI_RATE_3X;
         rudi_cfg_set(&p, 1, &c);
         CHECK(p.rudi[RX_RATE + 1] == RUDI_RATE_3X + 1 && !(p.rsv[1] & RUDI_F_2X));
-        /* a build-3 stream (patterns 4 bytes shorter) widened: build 3's bytes kept, the rate bytes 0 */
+        /* a build-3 stream (patterns 8 bytes shorter: no rate bytes, no break bytes) widened: build 3's bytes kept, the
+         * rate bytes 0, the break's RUDI at its defaults */
         {
-            enum { OLD3 = sizeof(pattern_t) - 4, ARR = 300 };
+            enum { OLD3 = sizeof(pattern_t) - 8, ARR = 300 };
             static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
             pattern_t q;
             pattern_init(&q, 3, 4);
@@ -505,6 +507,9 @@ int main(void)
                 CHECK(w->rudi[RX_RATE] == 0 && w->rudi[RX_RATE + 3] == 0);
                 rudi_cfg_get(w, 0, &c);
                 CHECK(c.rate == RUDI_RATE_2X && c.prb_r == 3 && c.prb_l == 10);
+                rudi_cfg_get(w, RUDI_BRK, &c);
+                CHECK(c.rud == RUDI_DEF_RUD && c.r_trk == RUDI_DEF_BR && c.l_trk == RUDI_DEF_BL && !c.live &&
+                      c.rate == RUDI_RATE_1X && c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX);
             }
             for (i = 0; i < ARR; i++)
                 CHECK(raw[NPAT * sizeof(pattern_t) + i] == (uint8_t)(i * 7));
@@ -514,7 +519,7 @@ int main(void)
 
     /* a project stream saved before rudi[8]: the patterns widened in place, the arrangement moved up whole */
     {
-        enum { OLD = sizeof(pattern_t) - 12, ARR = 300 };
+        enum { OLD = sizeof(pattern_t) - 16, ARR = 300 };
         static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
         uint8_t arr[ARR];
         pattern_t q[NPAT];
@@ -541,6 +546,87 @@ int main(void)
         }
         CHECK(!memcmp(raw + NPAT * sizeof(pattern_t), arr, ARR));
         printf("  ok   widen: %d patterns of %d -> %d bytes\n", NPAT, (int)OLD, (int)sizeof(pattern_t));
+    }
+
+    /* build 9: RUDI on the break: the hands are slices; PRINT chops the bar into its 16ths with their slice pinned;
+     * LIVE says the same from the generator; a build 4-8 stream (4 bytes shorter) keeps everything, the break at the
+     * defaults */
+    {
+        static const int paradiddle[8] = {0, 1, 0, 0, 1, 0, 1, 1};   /* R L R R L R L L */
+        rudi_cfg_t e;
+        int slice;
+        uint8_t prob;
+        pattern_init(&p, 1, 2);
+        rudi_cfg_get(&p, 0, &d);                                     /* the 909's, to compare after */
+        rudi_cfg_get(&p, RUDI_BRK, &c);
+        CHECK(c.rud == RUDI_DEF_RUD && c.r_trk == RUDI_DEF_BR && c.l_trk == RUDI_DEF_BL && !c.live && c.rate == RUDI_RATE_1X);
+        CHECK(!rudi_live_brk(&p, 0, 0, 0, &slice, &prob));           /* LIVE off: the steps play as they are */
+        c.r_trk = 7; c.l_trk = 0; c.rate = RUDI_RATE_2X; c.live = 1; c.prb_r = 9; c.prb_l = 2;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        rudi_cfg_get(&p, RUDI_BRK, &e);
+        CHECK(e.r_trk == 7 && e.l_trk == 0 && e.rate == RUDI_RATE_2X && e.live && e.prb_r == 9 && e.prb_l == 2);
+        CHECK(p.brk.rsv[1] == 0x81 && (p.rudi[RX_BRK] & RUDI_BF_LIVE) && p.rudi[RX_BRK_PRB] == 0x92);
+        rudi_cfg_get(&p, 0, &c);                                     /* the 909's own bytes untouched */
+        CHECK(c.rud == d.rud && c.r_trk == d.r_trk && c.l_trk == d.l_trk && c.rate == d.rate && c.live == d.live &&
+              c.prb_r == d.prb_r && c.prb_l == d.prb_l && c.pack == d.pack && c.accent == d.accent && c.start == d.start);
+        rudi_cfg_get(&p, RUDI_BRK, &c);
+        c.rate = RUDI_RATE_1X; c.prb_r = RUDI_PRB_MAX; c.prb_l = RUDI_PRB_MAX; c.live = 0;
+        c.r_trk = RUDI_DEF_BR; c.l_trk = RUDI_DEF_BL;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        p.brk.steps = 0x8421u;
+        p.brk.slice[3] = 6;
+        n = rudi_print(&p, RUDI_BRK, 5u);
+        CHECK(n == 16 && p.brk.steps == 0xFFFFu);
+        for (s = 0; s < 16; s++)
+            CHECK(p.brk.slice[s] == (paradiddle[s & 7] ? 2 : 1));
+        c.rate = RUDI_RATE_2X;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        n = rudi_print(&p, RUDI_BRK, 5u);
+        CHECK(n == 8 && p.brk.steps == 0x5555u);
+        for (s = 0; s < 16; s++)
+            CHECK(p.brk.slice[s] == (s & 1 ? 0 : paradiddle[(s >> 1) & 7] ? 2 : 1));
+        c.prb_l = 0;                                                 /* the L hand never: its steps stay off */
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        n = rudi_print(&p, RUDI_BRK, 5u);
+        CHECK(n == 4 && p.brk.steps == 0x0451u);                     /* R L R R L R L L at 2X: R on 1, 5, 7, 11 */
+        c.prb_l = RUDI_PRB_MAX; c.live = 1;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        for (s = 0; s < 16; s++) {
+            CHECK(rudi_live_brk(&p, s, 0, 0, &slice, &prob));
+            CHECK(slice == (s & 1 ? -1 : paradiddle[(s >> 1) & 7] ? 1 : 0));
+        }
+        CHECK(rudi_live_brk(&p, 2, 0, 0, &slice, &prob) && prob == RUDI_PRB_MAX);
+        {
+            enum { OLD8 = sizeof(pattern_t) - 4, ARR = 300 };
+            static uint8_t raw[NPAT * sizeof(pattern_t) + ARR];
+            pattern_t q;
+            pattern_init(&q, 3, 4);
+            q.rudi[RX_PRB0] = 0x3A;
+            q.rudi[RX_RATE + 1] = RUDI_RATE_3X + 1;
+            q.rsv[2] = 5;
+            q.brk.steps = 0x00FFu;
+            q.brk.slice[0] = 5;
+            q.brk.rsv[0] = 0x77;                                     /* stale bytes a build 4-8 unit never used */
+            q.brk.rsv[1] = 0x77;
+            for (i = 0; i < NPAT; i++)
+                memcpy(raw + i * OLD8, &q, OLD8);
+            for (i = 0; i < ARR; i++)
+                raw[NPAT * OLD8 + i] = (uint8_t)(i * 7);
+            pattern_stream_widen(raw, OLD8, ARR);
+            for (i = 0; i < NPAT; i++) {
+                const pattern_t *w = (const pattern_t *)(raw + i * sizeof(pattern_t));
+                CHECK(w->rudi[RX_PRB0] == 0x3A && w->rsv[2] == 5 && w->rudi[RX_RATE + 1] == RUDI_RATE_3X + 1);
+                CHECK(w->brk.steps == 0x00FFu && w->brk.slice[0] == 5);
+                rudi_cfg_get(w, 1, &c);
+                CHECK(c.rate == RUDI_RATE_3X);
+                rudi_cfg_get(w, RUDI_BRK, &c);
+                CHECK(c.rud == RUDI_DEF_RUD && c.r_trk == RUDI_DEF_BR && c.l_trk == RUDI_DEF_BL && !c.live &&
+                      c.rate == RUDI_RATE_1X && c.prb_r == RUDI_PRB_MAX && c.prb_l == RUDI_PRB_MAX);
+            }
+            for (i = 0; i < ARR; i++)
+                CHECK(raw[NPAT * sizeof(pattern_t) + i] == (uint8_t)(i * 7));
+        }
+        printf("  ok   build 9: the break's hands are slices, PRINT chops, LIVE, widen 8 -> 9\n");
     }
 
     /* DEAL: in range, and not one rudiment every time */

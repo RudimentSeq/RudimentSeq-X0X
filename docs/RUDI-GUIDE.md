@@ -144,6 +144,30 @@ two edge lines across the gap.
 OCT+ prints the line, replacing it. OCT- deals. The keys stay the 303's keyboard on these pages, except on
 PACK, where the white keys fill slots.
 
+## RUDI on the break
+
+![The break's RUDIMENT page: Single Paradiddle, R: SLICE 1, L: SLICE 2](img/rudi/break-rudiment.png)
+
+The BREAK part plays a loop in eight slices. From build 9 a rudiment can chop it: press **ARP** on the
+BREAK and its RUDI pages open. The hands are not tracks here but slices of loop A: **R SLC** and **L SLC**
+pick which slice each hand plays (1 to 8; the black keys 1 to 8 set the R hand's, **ENV** + a black key the
+L hand's). The rest reads as on the drums: the rudiment, RATE, PRB R / PRB L, PACK.
+
+![The part page after a print: every 16th on, the hands' slices pinned on them](img/rudi/break-printed.png)
+
+**OCT+** prints: the sticking becomes the bar's 16 steps, each hit switching its 16th on with the hand's slice
+pinned to it, the steps between hits off. Single Paradiddle at 1X turns every 16th on with slices
+1 2 1 1 2 1 2 2 twice over; at 2X every other 16th sounds, so the loop breathes between hits. A print
+replaces the break's steps and pins (HOME + REC undoes it). The break has no accents, no ADD and no START:
+a print always starts at step 1 and fills the bar.
+
+![LIVE on the break: the hits drawn hollow, with their slice](img/rudi/break-live.png)
+
+**LIVE** plays the chop from the generator with nothing written, hollow on the part page, and the break
+sounds under LIVE even with none of its steps on. PRB R / PRB L and PACK work as elsewhere: a hand's dice
+skips its hits, a pack walks through its rudiments bar by bar. Loop B and the break's own settings (B CHANCE,
+PITCH, REV, HALF, STUT) are untouched: the rudiment only says which slice of A plays on which 16th.
+
 ## The sound dice
 
 ![The 909's list after a roll: the header says 909 DICED 50 %, the DICE section at the end of the list](img/rudi/dice.png)
@@ -177,8 +201,10 @@ time. At 100 % the 808 can land on any of its seven distortions, which is where 
 |---|---|
 | ARP on a drum machine | The RUDI pages. Again: the next page. |
 | ARP on a 303, past TB-3PO's two pages | The 303's RUDI pages. |
+| ARP on the BREAK | The break's RUDI pages: the hands are slices of loop A. |
 | White key (RUDIMENT page) | A rudiment of the bank. |
 | Black key / ENV + black key (drums) | The R / L hand's track. |
+| Black key 1-8 / ENV + black key (break) | The R / L hand's slice. |
 | OCT+ | Print the rudiment. |
 | OCT- | Deal one at random (LIVE on: heard only). On PACK: deal the pack. |
 | LIVE on | The hands play from the generator, nothing written, hollow on the part page. |

@@ -1,0 +1,102 @@
+# RUDI on the break (build 9): ARP on the BREAK opens its rudiment pages; the hands are two slices of loop A. OCT+
+# prints the sticking as the bar's 16ths with their slice pinned (Single Paradiddle R L R R L R L L over slices 1 and
+# 2); black keys 1-8 pick the R hand's slice; RATE 2X spreads it; LIVE plays the chop with nothing written, and the
+# break sounds with no step on; HOME + REC undoes a print.
+wait 300
+listen
+turn ALGO 4
+expect part 4
+tap ARP
+wait 100
+expect view 2
+expect page 0
+shot rb_rudiment.png
+expect brk0 0
+tap OCT+
+wait 100
+said PRINTED
+expect brk0 1
+expect brk1 1
+expect brk7 1
+expect brk15 1
+expect brkslice0 1
+expect brkslice1 2
+expect brkslice2 1
+expect brkslice3 1
+expect brkslice4 2
+expect brkslice5 1
+expect brkslice6 2
+expect brkslice7 2
+expect brkslice8 1
+expect brkslice15 2
+# black key 5: the R hand on slice 5
+tapkey b4
+said R HAND: SLICE 5
+tap OCT+
+wait 100
+expect brkslice0 5
+expect brkslice1 2
+expect brkslice2 5
+# PRINT page: RATE 2X (knob position 4) spreads the sticking over every second 16th (after the quiet that commits
+# the print above as its own undo step)
+wait 600
+tap ARP
+wait 100
+expect page 1
+turn K1 4
+expect knobval1 4
+tap OCT+
+wait 100
+expect brk0 1
+expect brk1 0
+expect brk2 1
+expect brkslice2 2
+expect brk14 1
+expect brkslice14 2
+expect brkslice15 0
+# undo the last print: the 1X print is back
+tap HOME
+wait 600
+press HOME
+tap REC
+release HOME
+expect brk1 1
+expect brkslice1 2
+expect brkslice2 5
+# the part page shows the printed steps; LIVE: a fresh pattern's break (P2) has no step on, yet it sounds
+tap EDIT
+shot rb_part.png
+tap HOME
+tapkey w1
+wait 100
+expect pattern 2
+turn ALGO 4
+expect brk0 0
+tap ARP
+wait 100
+tap ARP
+tap ARP
+tap ARP
+wait 100
+expect page 0
+expect knobval4 0
+turn K4 1
+expect knobval4 1
+tap EDIT
+shot rb_live.png
+peakreset
+tap PLAY
+wait 2500
+tap PLAY
+expect peak_db_min -30
+# LIVE off again: quiet (no step on; the FX tail of the LIVE play above fades below -50 dBFS)
+tap ARP
+wait 100
+expect page 0
+turn K4 -1
+expect knobval4 0
+peakreset
+tap PLAY
+wait 2500
+tap PLAY
+expect peak_db_max -50

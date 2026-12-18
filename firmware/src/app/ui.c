@@ -223,7 +223,14 @@ static const char *const RINT_N[RUDI_NINT] = {"-12", "-7", "-5", "-3", "-2", "UN
      {"LIVE", 1, 0, ONOFF_N}, {"PRB R", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, {"PRB L", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, \
      {"PACK", 1, 0, ONOFF_N}, {"ORDER", 1, 0, RORD_N}, {"REPS", 7, 0, 0}, {"SLOTS", RUDI_PACK - 1, 7, 0}, \
      {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}}
-static const x0x_param_t RUDI_P[RUDI_NPARTS][NRD] = {RUDI_ROW(N909), RUDI_ROW(N808), RUDI_ROW(0), RUDI_ROW(0)};
+static const char *const SLC_N[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};   /* the break's hands: slices of loop A */
+#define RUDI_BROW \
+    {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R SLC", 7, RUDI_DEF_BR, SLC_N}, {"L SLC", 7, RUDI_DEF_BL, SLC_N}, \
+     {"RATE", RUDI_NRATES - 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}, \
+     {"LIVE", 1, 0, ONOFF_N}, {"PRB R", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, {"PRB L", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, \
+     {"PACK", 1, 0, ONOFF_N}, {"ORDER", 1, 0, RORD_N}, {"REPS", 7, 0, 0}, {"SLOTS", RUDI_PACK - 1, 7, 0}, \
+     {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}}
+static const x0x_param_t RUDI_P[RUDI_NPARTS][NRD] = {RUDI_ROW(N909), RUDI_ROW(N808), RUDI_ROW(0), RUDI_ROW(0), RUDI_BROW};
 enum { SQ_SWING, SQ_DLEN, SQ_DRATE, SQ_BLEN, SQ_BRATE, SQ_BDIR, SQ_BTRANS, SQ_TEMPO, SQ_ACCENT, SQ_CLK, SQ_NOTES,
        SQ_THEME, SQ_KEYLED, SQ_KEYSOUND, SQ_AUTOSAVE, NSQ };
 static const char *const KEYSOUND_N[] = {"STOPPED", "ALWAYS"};
@@ -947,6 +954,16 @@ static void build_pages(void)
         break;
     case V_GEN:
         pg_grp = GR_PAT;
+        if (ui.part == PART_BRK) {                      /* RUDI on the break (build 9): the hands are two slices of loop A */
+            int k = PART_BRK;
+            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
+                     PR(R_RUDI, k, 0, RD_LIVE));
+            add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), NONE, NONE, NONE);   /* (no accent, mode or start: 16 steps from 1) */
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_PRBL), NONE, NONE);
+            add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
+                     PR(R_RUDI, k, 0, RD_SLOTS));
+            break;
+        }
         if (is_drum()) {                                /* RUDI: the drum machine's rudiment, hands, and how it prints */
             int k = ui.part;
             add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
@@ -1027,7 +1044,7 @@ static int cur_page(void) { return *page_of(ui.view); }
 static int rudi_page(void)
 {
     pref_t r;
-    if (ui.view != V_GEN || !(is_drum() || is_303()) || !pg.n)
+    if (ui.view != V_GEN || !(is_drum() || is_303() || ui.part == PART_BRK) || !pg.n)
         return 0;
     r = pg.r[cur_page() % pg.n][0];
     return r.kind != R_RUDI ? 0 : r.c == RD_PACK ? 2 : 1;
@@ -1051,7 +1068,7 @@ static int track_page(void)
 /* A list is rows of refs. SEL on a page opens the list of every page's knobs (the deep view);
  * GLOBAL is a list of its own. SELECT moves, ALGORITHM changes, SEL runs an action. */
 #define LIST_MAX 64
-static pref_t list_rows[LIST_MAX];
+static pref_t list_rows[LIST_MAX] X0X_POOL;   /* (RUDI build 9: off .bss for the patterns' new bytes) */
 static char list_title[16];
 
 static void list_add(pref_t r)
@@ -1328,9 +1345,11 @@ static int help_lines(int b, const char *l[HELP_LINES])
         break;
     }
     case B_ARP:
-        if (is_drum() || rudi_page()) {                 /* RUDI */
-            L(is_drum() ? "RUDI: RUDIMENTS INTO THE DRUMS" : "RUDI: A RUDIMENT AS THE LINE");
-            L(is_drum() ? "R HAND, L HAND: A TRACK EACH" : "R HAND: ROOT, L HAND: L INT UP");
+        if (is_drum() || rudi_page() || ui.part == PART_BRK) {   /* RUDI */
+            L(is_drum() ? "RUDI: RUDIMENTS INTO THE DRUMS" : ui.part == PART_BRK ? "RUDI: A RUDIMENT CHOPS THE BREAK"
+                                                           : "RUDI: A RUDIMENT AS THE LINE");
+            L(is_drum() ? "R HAND, L HAND: A TRACK EACH" : ui.part == PART_BRK ? "R SLC, L SLC: A SLICE EACH"
+                                                          : "R HAND: ROOT, L HAND: L INT UP");
             if (gen) { L("LIVE: HEAR IT, NOTHING WRITTEN"); L("OCT+: PRINT   OCT-: DEAL"); L("PRB: THE DICE   PACK: A CHAIN"); }
             L("AGAIN: THE NEXT PAGE");
             break;
@@ -2210,16 +2229,17 @@ static void rudi_key(int bl, int w)
     int k = ui.part;
     rudi_cfg_t c;
     rudi_cfg_get(p, k, &c);
-    if (bl >= 0 && bl < NDRUM) {
+    if (bl >= 0 && bl < (k == PART_BRK ? 8 : NDRUM)) {   /* the break: black keys 1-8 = its slices */
+        const char *nm = k == PART_BRK ? SLC_N[bl] : engine_voice_name(k == PART_909 ? T_909 : T_808, bl);
         if (ui.btn & (1u << B_ENV)) {
             c.l_trk = (uint8_t)bl;
             ui.btn_used |= 1u << B_ENV;
-            say("L HAND: ", engine_voice_name(k == PART_909 ? T_909 : T_808, bl));
+            say(k == PART_BRK ? "L HAND: SLICE " : "L HAND: ", nm);
         } else {
             c.r_trk = (uint8_t)bl;
-            say("R HAND: ", engine_voice_name(k == PART_909 ? T_909 : T_808, bl));
+            say(k == PART_BRK ? "R HAND: SLICE " : "R HAND: ", nm);
         }
-        if (proj.set.keysound || !seq.playing || ui.rec)
+        if (k != PART_BRK && (proj.set.keysound || !seq.playing || ui.rec))
             engine_drum(k, bl, 0.75f);
     } else if (w >= 0) {
         int r = (c.rud / RUDI_BANK) * RUDI_BANK + w;
@@ -2696,7 +2716,8 @@ static void key_event(int k, int down)
             rudi_pack_key(w);
         return;
     }
-    if (is_drum() && ui.view == V_GEN) {              /* RUDI: black = the R hand's track (ENV held: the L hand's), white = a rudiment */
+    if ((is_drum() || ui.part == PART_BRK) && ui.view == V_GEN) {   /* RUDI: black = the R hand's track or slice (ENV held: the L
+                                                                     * hand's), white = a rudiment */
         if (down)
             rudi_key(bl, w);
         return;
@@ -2862,11 +2883,7 @@ static void button_tap(int b)
         else
             set_view(V_PART);
         break;
-    case B_ARP:
-        if (!is_303() && !is_drum()) {               /* the break has no generator here */
-            warn("GEN: PICK 909, 808 OR A 303", 0);
-            break;
-        }
+    case B_ARP:                                       /* (RUDI build 9: the break has a generator too) */
         if (ui.view == V_GEN && ui.overlay == O_NONE)  /* the generator; again: its next page */
             *page_of(V_GEN) = (uint8_t)((cur_page() + 1) % pg.n);
         else
@@ -3658,6 +3675,11 @@ static void draw_rudi(int band)
         q = put_s(q, engine_voice_name(tt, cf.r_trk));
         q = put_s(q, "    L: ");
         put_s(q, engine_voice_name(tt, cf.l_trk));
+    } else if (k == PART_BRK) {                            /* the break: the hands' slices of loop A */
+        q = put_s(t, "R: SLICE ");
+        q = put_s(q, SLC_N[cf.r_trk & 7]);
+        q = put_s(q, "    L: SLICE ");
+        put_s(q, SLC_N[cf.l_trk & 7]);
     } else {                                               /* a 303: the R hand's note (ROOT, OCTAVE), the L hand's from it */
         const bpart_t *bp = &cur_pat()->bass[bidx()];
         int root = 12 * ((int)bp->gen.base_oct + 1) + (int)bp->gen.root, ln = root + RUDI_INT[cf.interval % RUDI_NINT];
@@ -3711,13 +3733,17 @@ static void draw_rudi(int band)
         cv_text(4, 111 - o, &FONT_XS, t, slot >= 0 ? C_WHITE : C_GRAY);
     q = put_s(t, cf.live ? "LIVE   " : "");
     q = put_s(q, RRATE_N[rudi_rate_ui(cf.rate)]);
-    q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
-    if (is_drum()) {
-        q = put_s(q, cf.add ? "   ADD" : "   REPLACE");
-        q = put_s(q, "   START ");
-        put_i(q, cf.start + 1);
-    } else
-        put_s(q, "   GRACE: SLIDE");
+    if (k == PART_BRK)                                     /* the break: a hit opens its 16th on the hand's slice */
+        put_s(q, "   A HIT: ITS SLICE, ON   ELSE: OFF");
+    else {
+        q = put_s(q, cf.accent ? "   ACCENTS" : "   NO ACCENTS");
+        if (is_drum()) {
+            q = put_s(q, cf.add ? "   ADD" : "   REPLACE");
+            q = put_s(q, "   START ");
+            put_i(q, cf.start + 1);
+        } else
+            put_s(q, "   GRACE: SLIDE");
+    }
     cv_text(4, 122 - o, &FONT_XS, t, cf.live ? C_WHITE : C_GRAY);
 }
 
@@ -3907,7 +3933,18 @@ static void draw_break(int band)
         int ns = engine_brk_nslots();
         char t[40], *q = t;
         for (c = 0; c < 16; c++) {
-            int x = col_x(c), on = (bp->steps >> c) & 1u;
+            int x = col_x(c), on = (bp->steps >> c) & 1u, lsl = -1, live;
+            uint8_t lpr;
+            live = rudi_live_brk(cur_pat(), c, seq.t[TRK_BRK].laps, proj.set.pack, &lsl, &lpr);   /* RUDI LIVE: the */
+            if (live) {                                /* generator's chop, hollow, in place of the steps (nothing written) */
+                if (lsl >= 0) {
+                    char d[2] = {(char)('1' + lsl), 0};
+                    frame(x, 2, 12, 10, c == ph ? C_WHITE : col);
+                    text_c(x + 6, vc(&FONT_XS, 2, 10), &FONT_XS, d, c == ph ? C_WHITE : col);
+                } else
+                    box(x, 2, 12, 10, c == ph ? C_DIM : C_LINE);
+                continue;
+            }
             box(x, 2, 12, 10, on ? (c == ph ? C_WHITE : col) : (c == ph ? C_DIM : C_LINE));
             if (on && ((lmarks >> c) & 1u))            /* the step's own values (p-locks): a notch */
                 cv_rect(x + 8, 3, 3, 3, C_BLACK);

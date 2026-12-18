@@ -383,9 +383,16 @@ static uint32_t fire_step(seq_t *s, int t, const seq_sink_t *o)
     if (is_drum(t))
         fire_drum(s, t, p, o);
     else if (t == TRK_BRK) {
-        if (o->brk)
-            o->brk(o->ctx, p, tr->bars, (float)L / 256.0f,
-                   (s->pat[s->ppat[TRK_BRK]].brk.steps >> p & 1u) && !(s->mute & (1u << MUTE_BRK)));
+        if (o->brk) {
+            const pattern_t *bp = &s->pat[s->ppat[TRK_BRK]];
+            int en = (bp->brk.steps >> p & 1u) != 0, slice = -1;
+            uint8_t prob;
+            if (rudi_live_brk(bp, p, tr->laps, s->packs, &slice, &prob))   /* RUDI LIVE: the sticking says which 16ths */
+                en = slice >= 0 && rudi_roll(prob, &tr->rng);              /* sound, and with which slice */
+            if (!en)
+                slice = -1;
+            o->brk(o->ctx, p, tr->bars, (float)L / 256.0f, en && !(s->mute & (1u << MUTE_BRK)), slice);
+        }
     } else
         fire_bass(s, t - TRK_BASS0, p, L, carry, o);
     if (s->ext) {

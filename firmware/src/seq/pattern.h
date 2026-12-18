@@ -64,7 +64,8 @@ typedef struct {
     uint32_t steps;                   /* bit s = the break may sound on 16th s of the bar */
     uint8_t set[BRK_NSET];            /* breaks.h param values, in BRK_* order */
     uint8_t slot_a, slot_b;           /* loop A / B: the built-in bank, then the user slots (engine_brk_slot_names) */
-    uint8_t rsv[2];
+    uint8_t rsv[2];                   /* RUDI build 9 (rudi.h): rsv[0] the break's rudiment, rsv[1] its hands' slices
+                                       * (R + 1 << 4 | L + 1; 0 = the defaults, slices 1 and 2) */
     uint8_t slice[16];                /* per 16th: 0 = the generator chooses, 1..8 = loop A's slice 1..8 */
 } brkpart_t;
 
@@ -74,8 +75,9 @@ typedef struct {
     brkpart_t brk;
     uint8_t swing;                    /* 0..100: 0 = straight (50 %), 100 = 75 % shuffle */
     uint8_t rsv[3];                   /* RUDI (rudi.h): rsv[0..1] the kits' flags, rsv[2] the parts' PACK bits */
-    uint8_t rudi[12];                 /* RUDI build 3 (rudi.h RX_*): the hands' probabilities, the 303s' settings; build 4
-                                       * (RX_RATE): the parts' rates */
+    uint8_t rudi[16];                 /* RUDI build 3 (rudi.h RX_*): the hands' probabilities, the 303s' settings; build 4
+                                       * (RX_RATE): the parts' rates; build 9 (RX_BRK): the break's LIVE and rate, its
+                                       * hands' probabilities, two spare */
 } pattern_t;
 
 static inline int bstep_gate(const bstep_t *s) { return s->flags & BS_GATE_MASK; }

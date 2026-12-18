@@ -107,6 +107,28 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, build 9: RUDI ON THE BREAK (rudi.h RUDI_NPARTS 5, RUDI_BRK 4). The break's hands are slices of
+  loop A: rudi_cfg_t r_trk / l_trk hold 0-7 (defaults slice 1 and 2), kept in brkpart_t rsv[0] (the rudiment)
+  and rsv[1] (R + 1 << 4 | L + 1, 0 = the defaults); LIVE and RATE + 1 in a new pattern byte rudi[RX_BRK 12],
+  PRB R << 4 | PRB L in rudi[13], rudi[14-15] spare: pattern_t rudi[12] -> rudi[16], sizeof 540 -> 544. project.c
+  gained PAT_OLD3 / RAW_LEN_OLD3 (builds 4-8); OLD1 and OLD2 moved to sizeof - 16 / - 8; rudi_pattern_widen gives
+  a build 3-8 stream the break's defaults (rudi_brk_defaults). settings_t pack[5] (+20 B; load_settings takes a
+  shorter payload as before). rudi_print on the break (print_brk): steps and pins cleared, then each hit of the
+  sticking at the rate from step 1 within the bar switches its 16th on and pins the hand's slice (the dice roll
+  per hit); no accents, ADD or START. rudi_live_brk: the slice (or -1 a rest) and the hand's probability per
+  16th when LIVE is on; sequencer.c asks it for TRK_BRK and the sink gained a slice argument
+  (brk(ctx, step16, bar, spb, enabled, slice); engine.c s_brk pins it ahead of the step's own pin; under LIVE the
+  step bits are ignored and breaks_set_quiet counts LIVE as heard). ui.c: ARP on the BREAK opens V_GEN (the
+  old "GEN: PICK 909, 808 OR A 303" warning is gone); pages RUDIMENT (RUDMT, R SLC, L SLC, LIVE), PRINT (RATE),
+  HANDS, PACK; RUDI_P's fifth row (SLC_N "1".. "8"); rudi_page / draw_rudi / the ARP help know the break; black
+  keys 1-8 (ENV: the L hand) pick slices, white keys rudiments, as on the drums; draw_break draws LIVE's hits
+  hollow with their slice; list_rows (256 B) moved to X0X_POOL to pay for the patterns' 128 B. Host rig: `expect
+  page`. Tests: rudi_test (round trip, print at 1X / 2X / a hand at 0, LIVE, widen 8 -> 9 with stale rsv bytes),
+  scenarios rudibrk.x0x (print, slice keys, 2X, undo, LIVE heard with no step on, quiet when off) and
+  rudimig8.x0x on tests/fixtures/rudi_build8.x0b (a build-8 project: a 909 print at 2X with PRB L 10 and LIVE,
+  break steps 1-8 with pins, DICE 70 %: all kept, the break's RUDI at its defaults, saved and reloaded in the
+  new form); rudi.x0x's break check now expects the RUDI pages. Image 535516 B (build 8: 533120), RAM
+  98172/98304, pool 335384/344064.
 - 2026-12-18, after build 8 (in the tree, not flashed): the DICE byte counts only as 0x80 | 0..100; anything else
   (0, an old brightness 1..8, 0xFF) reads as 50 (ui.c dice_depth). The host rig gained `expect dice` (the byte as
   saved); dice.x0x checks 128 at 0 % and 228 at 100 %. Jem's new-unit project of 2026-12-18 held 228 = 100 %.

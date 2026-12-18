@@ -38,14 +38,17 @@ typedef struct {
 } rudiment_t;
 
 #define RUDI_VERSION "r0.1"           /* the splash and ABOUT: the release (the release page, README) */
-#define RUDI_BUILD 8                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
+#define RUDI_BUILD 9                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
 #define RUDI_DEF_RUD 15               /* Single Paradiddle: what a fresh pattern prints */
 #define RUDI_DEF_R 1                  /* SD, in both kits' key order */
 #define RUDI_DEF_L 5                  /* RS */
-#define RUDI_NPARTS 4                 /* 909, 808, 303 A, 303 B (engine.h's PART_* order) */
+#define RUDI_NPARTS 5                 /* 909, 808, 303 A, 303 B, BREAK (engine.h's PART_* order) */
+#define RUDI_BRK 4                    /* the break: its hands are two slices of loop A (build 9) */
+#define RUDI_DEF_BR 0                 /* the break's R hand: slice 1 */
+#define RUDI_DEF_BL 1                 /* its L hand: slice 2 */
 #define RUDI_PRB_MAX 15               /* a hand's probability: 0 never .. 15 always */
 
 /* pattern_t rsv[kit]: a kit's flags */
@@ -58,8 +61,11 @@ typedef struct {
 #define RX_PRB0 0                     /* kit 0: PRB R in the high nibble, PRB L in the low */
 #define RX_PRB1 1                     /* kit 1 */
 #define RX_BASS 2                     /* 303 b at RX_BASS + 3 b: rud, flags | L INT << 4, PRB R << 4 | PRB L */
-#define RX_RATE 8                     /* build 4: part's RATE + 1 (RUDI_RATE_*); 0 = a build-3 pattern: by its 2X flag */
-#define RX_N 12                       /* pattern_t rudi[RX_N] */
+#define RX_RATE 8                     /* build 4: part's RATE + 1 (RUDI_RATE_*); 0 = a build-3 pattern: by its 2X flag
+                                       * (the 909, 808 and the 303s: the break keeps its rate in RX_BRK) */
+#define RX_BRK 12                     /* build 9: the break: bit 0 LIVE, its RATE + 1 in the high nibble */
+#define RX_BRK_PRB 13                 /* build 9: the break's PRB R << 4 | PRB L */
+#define RX_N 16                       /* pattern_t rudi[RX_N] (14, 15 spare) */
 /* RATE: how the sticking falls on the steps: hit i on step (i * n) / 6, n sixths of a step a hit. 1X: a hit a step;
  * 1.5X: every one and a half (the gaps 1, 2, 1, 2 ..: a sticking over 4/4 in three-step feet); 2X, 3X, 4X: every
  * second, third, fourth step; build 6: 1.33X and 1.67X (gaps 1 1 2, 1 2 2: a triplet lilt over the 16th grid), 2.5X
@@ -98,7 +104,7 @@ extern const int8_t RUDI_INT[RUDI_NINT];
 
 typedef struct {
     uint8_t rud;                      /* 0 .. RUDI_NUM - 1 */
-    uint8_t r_trk, l_trk;             /* a kit: 0 .. NDRUM - 1 */
+    uint8_t r_trk, l_trk;             /* a kit: 0 .. NDRUM - 1; the break: the hands' slices of loop A, 0 .. 7 */
     uint8_t rate;                     /* RUDI_RATE_* */
     uint8_t accent;                   /* 1 = accents into the accent row / BS_ACCENT */
     uint8_t add;                      /* a kit: 1 = ADD, 0 = REPLACE */
@@ -133,6 +139,8 @@ const char *rudi_cat_name(int idx);
 void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c);
 void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c);
 int rudi_is_bass(int part);
+/* the break's LIVE flag straight from the pattern (the audio ISR: is the break heard with no step on?) */
+static inline int rudi_brk_live(const pattern_t *p) { return (p->rudi[RX_BRK] & RUDI_BF_LIVE) != 0; }
 /* the rudiment the part plays on pass `laps` (its pack's slot when PACK is on, else RUDMT); *slot: the slot, -1 none */
 int rudi_now(const pattern_t *p, int part, uint32_t laps, const rudi_pack_t *packs, int *slot);
 /* the sticking written along the part's steps as the settings say (a kit: the hands' rows and the accent row; a 303:
@@ -147,6 +155,10 @@ int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack
 /* the same for 303 b: the step the generator plays (G_REST, G_NOTE with BS_ACCENT / BS_SLIDE, G_TIE between 2X
  * steps) and its hand's probability. 0 when LIVE is off */
 int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_pack_t *packs, bstep_t *st, uint8_t *prob);
+/* the same for the break (build 9): 0 when its LIVE is off (the steps and their pins play as always). Else 1 and
+ * *slice = the slice (0-7) the sticking fires on 16th s, -1 a rest or a step between hits (the gate shuts); *prob its
+ * hand's probability. The same chop PRINT writes into the steps and their pins */
+int rudi_live_brk(const pattern_t *p, int s, uint32_t laps, const rudi_pack_t *packs, int *slice, uint8_t *prob);
 /* the dice: 1 = the hit plays (prob of RUDI_PRB_MAX always, 0 never) */
 static inline uint32_t rudi_rand(uint32_t *r)
 {
@@ -169,6 +181,7 @@ int rudi_pack_slot(const rudi_pack_t *k, uint32_t laps);
 void rudi_pack_deal(rudi_pack_t *k, uint32_t entropy);   /* every slot in use a random rudiment */
 /* a fresh pattern's rudi[8] and rsv[2] (pattern_init, and a project widened from before build 3: pattern_stream_widen) */
 void rudi_pattern_defaults(pattern_t *p);
+void rudi_brk_defaults(pattern_t *p);             /* the break's part of them (build 9; a widened older stream) */
 /* a pattern from a stream saved with `old` bytes a pattern, its new bytes zero (pattern_stream_widen): the bytes that
  * stream never had take their defaults */
 void rudi_pattern_widen(pattern_t *p, uint32_t old);
