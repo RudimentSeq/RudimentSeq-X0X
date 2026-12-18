@@ -37,8 +37,8 @@ nicked, a rest is a dash.
 | Knob | What it does |
 |---|---|
 | RUDMT | The rudiment, 1 to 174. |
-| R TRK | The right hand's track. |
 | L TRK | The left hand's track. |
+| R TRK | The right hand's track (the hands sit as a drummer sees them: L left, R right). |
 | LIVE | On: the hands play from the generator while PLAY runs. See below. |
 
 **Keys on this page.** The white keys pick a rudiment of the current bank, 16 a bank. The black keys pick the
@@ -93,12 +93,12 @@ part a triplet RATE on SEQ for the real feel.
 
 ## The HANDS page
 
-![The HANDS page: PRB R 100 %, PRB L 60 %](img/rudi/hands.png)
+![The HANDS page: PRB L 60 %, PRB R 100 %](img/rudi/hands.png)
 
 | Knob | What it does |
 |---|---|
-| PRB R | The right hand's probability, 0 to 100 %. |
-| PRB L | The left hand's probability. |
+| PRB L | The left hand's probability, 0 to 100 %. |
+| PRB R | The right hand's probability. |
 | ACCENT | On a 303: accents on or off (the drums have it on PRINT). |
 
 The dice roll hit by hit. Live, a hand plays a hit only when its dice say so; a print writes only the hits
@@ -149,7 +149,7 @@ PACK, where the white keys fill slots.
 ![The break's RUDIMENT page: Single Paradiddle, R: SLICE 1, L: SLICE 2](img/rudi/break-rudiment.png)
 
 The BREAK part plays a loop in eight slices. From build 9 a rudiment can chop it: press **ARP** on the
-BREAK and its RUDI pages open. The hands are not tracks here but slices of loop A: **R SLC** and **L SLC**
+BREAK and its RUDI pages open. The hands are not tracks here but slices of loop A: **L SLC** and **R SLC**
 pick which slice each hand plays (1 to 8; the black keys 1 to 8 set the R hand's, **ENV** + a black key the
 L hand's). The rest reads as on the drums: the rudiment, RATE, PRB R / PRB L, PACK.
 

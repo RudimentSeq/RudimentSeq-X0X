@@ -16,7 +16,7 @@ wait 100
 expect knobval1 4
 tap ARP
 wait 100
-expect knobval2 10
+expect knobval1 10
 # 3X on the PRINT page, saved, back after the reboot
 tap ARP
 wait 100

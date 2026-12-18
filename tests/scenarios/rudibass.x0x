@@ -93,10 +93,10 @@ wait 100
 expect note0.2 21
 turn K3 -4 80
 wait 100
-# HANDS: the L hand's dice at 0: only the R hand prints
+# HANDS (PRB L, PRB R): the L hand's dice at 0: only the R hand prints
 tap ARP
 wait 100
-turn K2 -15 80
+turn K1 -15 80
 wait 100
 tap OCT+
 wait 100

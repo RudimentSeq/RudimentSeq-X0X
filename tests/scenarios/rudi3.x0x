@@ -8,12 +8,12 @@ expect view 2
 tap ARP
 tap ARP
 wait 100
-# HANDS: both hands at 100 %
+# HANDS (PRB L, PRB R): both hands at 100 %; the L hand to 0
 expect knobdef1 1
 expect knobdef2 1
-turn K2 -15 80
+turn K1 -15 80
 wait 100
-expect knobdef2 0
+expect knobdef1 0
 shot r301_hands.png
 # a print with the L hand at 0: the R hand's track (SD) takes its 8 hits, the L hand's (RS) none
 tap OCT+
@@ -25,7 +25,7 @@ expect hit0.5.4 0
 expect hit0.5.6 0
 expect hit0.5.7 0
 # both hands at 0 and LIVE on: the hands' rows are the generator's, which the dice silence
-turn K1 -15 80
+turn K2 -15 80
 wait 100
 tap ARP
 tap ARP

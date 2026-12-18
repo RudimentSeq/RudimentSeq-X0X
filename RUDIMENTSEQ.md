@@ -107,6 +107,13 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, build 9b (the hands swapped on the GUI, Jem's ask while testing build 9): on every RUDI page the
+  L hand sits left and the R hand right, as a drummer sees them: RUDIMENT (RUDMT, L TRK / L SLC, R TRK / R SLC,
+  LIVE), HANDS (PRB L, PRB R, [ACCENT]); the RUDI view's hands line reads "L: SD    R: BD" (break: "L: SLICE 2
+  R: SLICE 1"; 303: "L: C3 (5TH)    R: C2"), its footer "PRB L n%  R n%", the ARP help card likewise. The stored
+  bytes and the keys (black = the R hand, ENV + black = the L hand) are unchanged. Scenarios rudi3, rudibass,
+  rudimig3, rudimig8 follow the new knob order; guide images rudiment.png, hands.png, break-rudiment.png retaken.
+  Image 535528 B, RAM 98172/98304, pool 335384/344064.
 - 2026-12-18, build 9: RUDI ON THE BREAK (rudi.h RUDI_NPARTS 5, RUDI_BRK 4). The break's hands are slices of
   loop A: rudi_cfg_t r_trk / l_trk hold 0-7 (defaults slice 1 and 2), kept in brkpart_t rsv[0] (the rudiment)
   and rsv[1] (R + 1 << 4 | L + 1, 0 = the defaults); LIVE and RATE + 1 in a new pattern byte rudi[RX_BRK 12],

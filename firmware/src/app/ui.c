@@ -956,21 +956,21 @@ static void build_pages(void)
         pg_grp = GR_PAT;
         if (ui.part == PART_BRK) {                      /* RUDI on the break (build 9): the hands are two slices of loop A */
             int k = PART_BRK;
-            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
-                     PR(R_RUDI, k, 0, RD_LIVE));
+            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_L), PR(R_RUDI, k, 0, RD_R),
+                     PR(R_RUDI, k, 0, RD_LIVE));                              /* (the L hand left, the R hand right) */
             add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), NONE, NONE, NONE);   /* (no accent, mode or start: 16 steps from 1) */
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_PRBL), NONE, NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), NONE, NONE);
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
             break;
         }
         if (is_drum()) {                                /* RUDI: the drum machine's rudiment, hands, and how it prints */
             int k = ui.part;
-            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_R), PR(R_RUDI, k, 0, RD_L),
-                     PR(R_RUDI, k, 0, RD_LIVE));
+            add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_L), PR(R_RUDI, k, 0, RD_R),
+                     PR(R_RUDI, k, 0, RD_LIVE));                              /* (the L hand left, the R hand right) */
             add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), PR(R_RUDI, k, 0, RD_ACC), PR(R_RUDI, k, 0, RD_MODE),
                      PR(R_RUDI, k, 0, RD_START));
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_PRBL), NONE, NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), NONE, NONE);
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
             break;
@@ -983,7 +983,7 @@ static void build_pages(void)
             int k = ui.part;
             add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_INT), PR(R_RUDI, k, 0, RD_RATE),
                      PR(R_RUDI, k, 0, RD_LIVE));
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_ACC), NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_ACC), NONE);
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
         }
@@ -1348,8 +1348,8 @@ static int help_lines(int b, const char *l[HELP_LINES])
         if (is_drum() || rudi_page() || ui.part == PART_BRK) {   /* RUDI */
             L(is_drum() ? "RUDI: RUDIMENTS INTO THE DRUMS" : ui.part == PART_BRK ? "RUDI: A RUDIMENT CHOPS THE BREAK"
                                                            : "RUDI: A RUDIMENT AS THE LINE");
-            L(is_drum() ? "R HAND, L HAND: A TRACK EACH" : ui.part == PART_BRK ? "R SLC, L SLC: A SLICE EACH"
-                                                          : "R HAND: ROOT, L HAND: L INT UP");
+            L(is_drum() ? "L HAND, R HAND: A TRACK EACH" : ui.part == PART_BRK ? "L SLC, R SLC: A SLICE EACH"
+                                                          : "L HAND: L INT UP, R HAND: ROOT");
             if (gen) { L("LIVE: HEAR IT, NOTHING WRITTEN"); L("OCT+: PRINT   OCT-: DEAL"); L("PRB: THE DICE   PACK: A CHAIN"); }
             L("AGAIN: THE NEXT PAGE");
             break;
@@ -3670,24 +3670,24 @@ static void draw_rudi(int band)
     q = put_i(q, rd->nHits);
     put_s(q, " HITS");
     cv_text(4, 23 - o, &FONT_XS, t, C_GRAY);
-    if (is_drum()) {
-        q = put_s(t, "R: ");
-        q = put_s(q, engine_voice_name(tt, cf.r_trk));
-        q = put_s(q, "    L: ");
-        put_s(q, engine_voice_name(tt, cf.l_trk));
+    if (is_drum()) {                                       /* the hands as a drummer sees them: L left, R right */
+        q = put_s(t, "L: ");
+        q = put_s(q, engine_voice_name(tt, cf.l_trk));
+        q = put_s(q, "    R: ");
+        put_s(q, engine_voice_name(tt, cf.r_trk));
     } else if (k == PART_BRK) {                            /* the break: the hands' slices of loop A */
-        q = put_s(t, "R: SLICE ");
-        q = put_s(q, SLC_N[cf.r_trk & 7]);
-        q = put_s(q, "    L: SLICE ");
-        put_s(q, SLC_N[cf.l_trk & 7]);
+        q = put_s(t, "L: SLICE ");
+        q = put_s(q, SLC_N[cf.l_trk & 7]);
+        q = put_s(q, "    R: SLICE ");
+        put_s(q, SLC_N[cf.r_trk & 7]);
     } else {                                               /* a 303: the R hand's note (ROOT, OCTAVE), the L hand's from it */
         const bpart_t *bp = &cur_pat()->bass[bidx()];
         int root = 12 * ((int)bp->gen.base_oct + 1) + (int)bp->gen.root, ln = root + RUDI_INT[cf.interval % RUDI_NINT];
-        q = put_note(put_s(t, "R: "), root);
-        q = put_note(put_s(q, "    L: "), ln < 0 ? 0 : ln > 127 ? 127 : ln);
-        q = put_s(q, "  (");
+        q = put_note(put_s(t, "L: "), ln < 0 ? 0 : ln > 127 ? 127 : ln);
+        q = put_s(q, " (");
         q = put_s(q, RINT_N[cf.interval % RUDI_NINT]);
-        put_s(q, ")");
+        q = put_note(put_s(q, ")    R: "), root);
+        *q = 0;
     }
     cv_text(4, 34 - o, &FONT_S, t, col);
     for (i = 0; i < 32; i++) {
@@ -3719,8 +3719,8 @@ static void draw_rudi(int band)
     q = t;
     *q = 0;
     if (cf.prb_r < RUDI_PRB_MAX || cf.prb_l < RUDI_PRB_MAX) {
-        q = put_i(put_s(q, "PRB R "), cf.prb_r * 100 / RUDI_PRB_MAX);
-        q = put_i(put_s(q, "%  L "), cf.prb_l * 100 / RUDI_PRB_MAX);
+        q = put_i(put_s(q, "PRB L "), cf.prb_l * 100 / RUDI_PRB_MAX);
+        q = put_i(put_s(q, "%  R "), cf.prb_r * 100 / RUDI_PRB_MAX);
         q = put_s(q, "%     ");
     }
     if (slot >= 0) {

@@ -21,7 +21,7 @@ wait 100
 expect knobval1 4
 tap ARP
 wait 100
-expect knobval2 10
+expect knobval1 10
 # the break's RUDI: Single Paradiddle over slices 1 and 2, 1X, both hands always, LIVE off
 tap HOME
 turn ALGO 4
@@ -29,8 +29,8 @@ expect part 4
 tap ARP
 wait 100
 expect knobval1 15
-expect knobval2 0
-expect knobval3 1
+expect knobval2 1
+expect knobval3 0
 expect knobval4 0
 tap ARP
 wait 100
@@ -60,4 +60,5 @@ tap ARP
 wait 100
 expect page 0
 expect knobval1 15
-expect knobval3 1
+expect knobval2 1
+expect knobval3 0
