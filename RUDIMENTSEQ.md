@@ -107,6 +107,14 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, build 8: the SOUND DICE (ui.c, "RUDI: the sound dice"). On a 909, 808 or 303's sound (EDIT), SEL's
+  list ends with a DICE section: DICE (how far, 0-100 %, kept in proj.set.dice, the old brightness byte, 0x80 | %;
+  older projects read 50), DICE THIS TRACK (the drum track on screen), DICE THE SOUND (the kit, or the 303). Each
+  sound pot moves toward a random value by DICE %, a switch takes a new position with that chance; Level, Pan,
+  Rev, Dly, a 303's Tune and Volume and the kit voice never move. Pots change through the sound mirror and
+  engine_set as a knob does, so undo takes a roll back whole and a save keeps it. The EDIT help card gained
+  "LIST: DICE THE SOUND". Scenario tests/scenarios/dice.x0x (roll, kept mix, undo, 0 %, 100 % one track, a 303).
+  Image 533120 B (build 7: 532072), RAM 98264/98304, pool 335000/344064, unchanged. No storage change (settings_t keeps its layout).
 - 2026-12-16, build 7 (the r0.1 release candidate): the boot screen's grey line is the release (RUDI_VERSION "r0.1",
   rudi.h; the build number RUDI_BUILD stays in the tree and the package name), ABOUT says "RUDI r0.1 MEM n% CPU n%".
   Fix: builds 3-6 made ABOUT's text 46 characters, past ui.msg[28] (into msg_until, touched, the overlay byte) and

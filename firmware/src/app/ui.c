@@ -31,7 +31,7 @@ static const char *const PART_S[NPARTS] = {"909", "808", "303A", "303B", "BRK"};
 /* overlays drawn over the main area */
 enum { O_NONE, O_LIST, O_ASK };
 enum { ACT_NONE, ACT_SAVE, ACT_CLEAR_PART, ACT_CLEAR_PAT, ACT_COPY, ACT_RESET, ACT_ABOUT, ACT_SONG_INS,
-       ACT_SONG_DEL, ACT_SONG_CLR, ACT_PERF, ACT_PERF_TEST };
+       ACT_SONG_DEL, ACT_SONG_CLR, ACT_PERF, ACT_PERF_TEST, ACT_DICE_TRACK, ACT_DICE_PART };   /* RUDI: the sound dice */
 
 typedef struct {
     uint8_t view, part, prev_view;
@@ -185,7 +185,7 @@ static void warn(const char *a, const char *b) { say_as(a, b, ANN_NOW | ANN_KEEP
 enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRANS, R_GEN, R_BRKSET, R_RUDI,
        R_BRKSLOT, R_TEMPO, R_ACCENT, R_CLKOUT, R_NOTEOUT, R_PALETTE, R_KEYLED, R_KEYSOUND, R_AUTOSAVE, R_ACT, R_SBAR, R_SPAT,
        R_SLEN, R_STALLS, R_HDR, R_TAPE, R_MIDICH, R_OUTLOUD, R_SREP, R_BATT, R_USBFULL, R_FREEPLAY, R_CORES, R_CCOUT,
-       R_MIXCH };   /* R_TAPE: FX's one-knob TAPE (DIGI .. worn tape) */          /* R_HDR: a list's section header (a = its group), never selected */
+       R_MIXCH, R_DICE };   /* R_DICE: the sound dice's depth (RUDI) */   /* R_TAPE: FX's one-knob TAPE (DIGI .. worn tape) */          /* R_HDR: a list's section header (a = its group), never selected */
 typedef struct { uint8_t kind, a, b, c; } pref_t;
 #define PR(k, a, b, c) ((pref_t){(k), (a), (b), (c)})
 #define NONE PR(R_NONE, 0, 0, 0)
@@ -239,6 +239,7 @@ static const x0x_param_t ACT_P[] = {
     {"", 0, 0, 0}, {"SAVE PROJECT", 0, 0, 0}, {"CLEAR THIS PART", 0, 0, 0}, {"CLEAR PATTERN", 0, 0, 0},
     {"COPY PATTERN", 0, 0, 0}, {"FACTORY RESET", 0, 0, 0}, {"ABOUT X0X", 0, 0, 0}, {"INSERT BAR", 0, 0, 0},
     {"DELETE BAR", 0, 0, 0}, {"CLEAR SONG", 0, 0, 0}, {"PERFORMANCE", 0, 0, 0}, {"RUN PERF TEST", 0, 0, 0},
+    {"DICE THIS TRACK", 0, 0, 0}, {"DICE THE SOUND", 0, 0, 0},
 };
 static const x0x_param_t STALLS_P = {"STALLS", 1, 0, ONOFF_N};
 static const x0x_param_t MIDICH_P[NPARTS] = {   /* 0 = OFF (no notes in or out), 1-16 */
@@ -254,6 +255,12 @@ static const char *const CCOUT_N[] = {"OFF", "KNOBS", "ALL"};
 static const x0x_param_t CCOUT_P = {"CC OUT", 2, 0, CCOUT_N};       /* proj.set.cc_out: CC_OUT_* */
 static const x0x_param_t MIXCH_P = {"MIX MIDI CH", 16, 1, 0};       /* 0 = OFF, 1-16 */
 static const x0x_param_t FREEPLAY_P = {"FREE PLAY", 1, 0, ONOFF_N};
+static const x0x_param_t DICE_P = {"DICE", 100, 50, 0};   /* RUDI: the sound dice's depth, % (proj.set.dice) */
+static int dice_depth(void)
+{
+    unsigned d = proj.set.dice;
+    return !(d & 0x80u) ? DICE_P.def : (d & 0x7Fu) > 100u ? 100 : (int)(d & 0x7Fu);
+}
 static const x0x_param_t SREP_P = {"REPEAT", 7, 0, 0};    /* the bar plays 1-8 times */
 static const char *const BATT_N[] = {"EMPTY", "1/3", "2/3", "FULL", "USB POWER", "..."};
 static const x0x_param_t BATT_P = {"BATTERY", 5, 0, BATT_N};   /* read only (plat_battery) */
@@ -323,6 +330,7 @@ static const x0x_param_t *pref_desc(pref_t r)
     case R_CCOUT: return &CCOUT_P;
     case R_MIXCH: return &MIXCH_P;
     case R_FREEPLAY: return &FREEPLAY_P;
+    case R_DICE: return &DICE_P;
     case R_SREP: return &SREP_P;
     case R_BATT: return &BATT_P;
     case R_SLEN: return &SONG_P[5];
@@ -406,6 +414,7 @@ static int pref_get(pref_t r)
     case R_CCOUT: return proj.set.cc_out <= CC_OUT_ALL ? proj.set.cc_out : CC_OUT_OFF;
     case R_MIXCH: return !proj.set.mix_ch ? 1 : proj.set.mix_ch > 16 ? 0 : proj.set.mix_ch;
     case R_FREEPLAY: return ui.freeplay[r.a];
+    case R_DICE: return dice_depth();
     case R_SREP: return ui.song_sel < song()->len ? song()->bar[ui.song_sel].mute >> 5 : 0;
     case R_BATT: return plat_battery() < 0 ? 5 : plat_battery();
     case R_SLEN: return song()->len;
@@ -505,6 +514,7 @@ static void pref_set(pref_t r, int v)
     case R_KEYLED: proj.set.keyled = (uint8_t)v; break;
     case R_KEYSOUND: proj.set.keysound = (uint8_t)v; break;
     case R_AUTOSAVE: proj.set.autosave_off = (uint8_t)!v; ui.last_autosave = (uint8_t)!v; break;
+    case R_DICE: proj.set.dice = (uint8_t)(0x80u | (unsigned)v); break;
     case R_SBAR: ui.song_sel = (uint8_t)v; break;
     case R_SPAT:
         song_fill(ui.song_sel);
@@ -738,6 +748,7 @@ static void pref_value_of(pref_t r, int v, char *num, char *unit)
         return;
     }
     case R_SWING: put_i(num, 50 + v / 4); put_s(unit, "%"); return;
+    case R_DICE: put_i(num, v); put_s(unit, "%"); return;
     case R_RUDI:                                       /* the rudiment, the step, REPS, SLOTS: 1-based; a hand's dice in % */
         if (r.c == RD_PRBR || r.c == RD_PRBL) {
             put_i(num, v * 100 / RUDI_PRB_MAX);
@@ -777,7 +788,7 @@ static void pref_value(pref_t r, char *num, char *unit) { pref_value_of(r, pref_
 /* ===================================================================== pages === */
 #define MAXPAGES 14
 /* page groups: whose values a page holds (the SEL list's headers, the header's colour) */
-enum { GR_NONE, GR_TRACK, GR_TMIX, GR_KIT, GR_PAT, GR_SOUND, GR_MORE,
+enum { GR_NONE, GR_TRACK, GR_TMIX, GR_KIT, GR_PAT, GR_SOUND, GR_MORE, GR_DICE,
        GR_MIDI, GR_AUDIO, GR_KEYS, GR_PROJECT, GR_SYSTEM };   /* (the last five: GLO's sections) */
 #define MAXMORE 14
 typedef struct {
@@ -1064,6 +1075,7 @@ static void hdr_name(int g, char *t)
     case GR_KIT: put_s(put_s(t, PART_N[ui.part]), ": ALL TRACKS"); break;
     case GR_PAT: put_s(put_i(put_s(t, "P"), seq.ppat[ui.part] + 1), ": THE PATTERN"); break;
     case GR_MORE: put_s(t, "MORE"); break;
+    case GR_DICE: put_s(t, "DICE: THE SOUND AT RANDOM"); break;
     case GR_MIDI: put_s(t, "MIDI"); break;
     case GR_AUDIO: put_s(t, "AUDIO"); break;
     case GR_KEYS: put_s(t, "KEYS AND SCREEN"); break;
@@ -1093,6 +1105,13 @@ static void open_list_of_pages(void)
         list_rows[ui.list_n++] = PR(R_HDR, GR_MORE, 0, 0);
     for (k = 0; k < pg.nmore; k++)
         list_add(pg.more[k]);
+    if (ui.view == V_PART && (is_drum() || is_303()) && ui.list_n < LIST_MAX) {   /* RUDI: the sound dice */
+        list_rows[ui.list_n++] = PR(R_HDR, GR_DICE, 0, 0);
+        list_add(PR(R_DICE, 0, 0, 0));
+        if (is_drum())
+            list_add(PR(R_ACT, ACT_DICE_TRACK, 0, 0));
+        list_add(PR(R_ACT, ACT_DICE_PART, 0, 0));
+    }
     if (ui.view == V_PERF)
         list_add(PR(R_ACT, ACT_PERF_TEST, 0, 0));
     if (ui.view == V_SONG) {
@@ -1291,7 +1310,9 @@ static int help_lines(int b, const char *l[HELP_LINES])
         if (is_303()) { L("HOLD + KEY: A SLIDE"); if (kbd) L("HOLD + OCT: A TIE"); }
         break;
     case B_EDIT: L("THE PART'S SOUND"); L("AGAIN: THE NEXT PAGE"); L("HOLD A STEP + KNOB: P-LOCK");
-        L("HOLD A STEP + SELECT: ITS CHANCE"); break;
+        L("HOLD A STEP + SELECT: ITS CHANCE");
+        if (is_drum() || is_303()) L("LIST: DICE THE SOUND");      /* RUDI */
+        break;
     case B_GLO: L("SETTINGS, SAVE, CLEAR,"); L("FACTORY RESET, PERFORMANCE"); L("AGAIN: CLOSE"); break;
     case B_HOME:
         L("THE PATTERN: ALL FIVE PARTS"); L("AGAIN: THE SONG   + SELECT: TEMPO"); L("+ WHITE KEY: PATTERN   + SEQ: TAP");
@@ -1714,6 +1735,77 @@ static void perf_test_tick(void)
 
 static void set_view(int v);
 
+/* ======================================================== RUDI: the sound dice === */
+/* SEL's list on a part's sound (EDIT): DICE sets how far, DICE THIS TRACK rolls the drum track on screen,
+ * DICE THE SOUND the whole kit or the 303. Every pot of a voice but its mix (Level, Pan, Rev, Dly; on a 303
+ * Tune and Volume too) moves toward a value drawn at random by DICE %: at 100 it lands there, at 20 it is
+ * nudged a fifth of the way. A switch (Dist, Wave, the 808's Sound) takes a new position with that chance.
+ * The kit voice (Accent) stays. The pots change in the mirror and the engine as a knob would, so undo
+ * (HOME + REC) takes a roll back whole, and a save keeps it. */
+static uint32_t dice_rng;
+
+static uint32_t dice_next(void)                       /* xorshift32 */
+{
+    uint32_t x = dice_rng ? dice_rng : 0x9E3779B9u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    dice_rng = x;
+    return x;
+}
+
+static int dice_keeps(int t, const x0x_param_t *d)   /* the mix pots: not the dice's */
+{
+    return name_is(d, "Level") || name_is(d, "Pan") || name_is(d, "Rev") || name_is(d, "Dly") ||
+           (t == T_303 && (name_is(d, "Tune") || name_is(d, "Volume")));
+}
+
+static int dice_voice(int t, int v, int depth)       /* the voice's pots rolled: how many changed */
+{
+    int i, n = engine_nparams(t, v), changed = 0;
+    for (i = 0; i < n; i++) {
+        const x0x_param_t *d = engine_param(t, v, i);
+        int cur = proj.sound.v[t][v][i], nv;
+        if (!d || dice_keeps(t, d))
+            continue;
+        if (d->names || d->max < 127) {                  /* a switch: a new position, with DICE's chance */
+            if ((int)(dice_next() % 100u) >= depth)
+                continue;
+            nv = (int)(dice_next() % ((uint32_t)d->max + 1u));
+        } else
+            nv = cur + ((int)(dice_next() % 128u) - cur) * depth / 100;
+        nv = nv < 0 ? 0 : nv > d->max ? d->max : nv;
+        if (nv == cur)
+            continue;
+        proj.sound.v[t][v][i] = (uint8_t)nv;
+        engine_set(t, v, i, nv);
+        changed++;
+    }
+    return changed;
+}
+
+static void dice_roll(int track_only)
+{
+    int p = ui.part, t = p == PART_909 ? T_909 : T_808, depth = dice_depth(), v, n = 0;
+    char s[28], *q;
+    dice_rng ^= plat_ms() ^ (ui.frame << 7) ^ 0xA5A5A5A5u;   /* when it was pressed: a new roll each time */
+    if (is_303())
+        n = dice_voice(T_303, bidx(), depth);
+    else if (track_only)
+        n = dice_voice(t, ui.sel[p], depth);
+    else
+        for (v = 0; v < NDRUM; v++)
+            n += dice_voice(t, v, depth);
+    if (!n) {
+        warn("DICE AT 0%: NOTHING CHANGED", 0);
+        return;
+    }
+    q = put_s(s, track_only && is_drum() ? engine_voice_name(t, ui.sel[p]) : PART_N[p]);
+    put_s(put_i(put_s(q, " DICED "), depth), "%");
+    mark_dirty();
+    say(s, 0);
+}
+
 static void run_action(int act, int arg)
 {
     char t[44], *q;
@@ -1783,6 +1875,10 @@ static void run_action(int act, int arg)
         ui.outline_ok = 0;
         cc_snapshot();
         say("FACTORY SOUND + PATTERNS", 0);
+        break;
+    case ACT_DICE_TRACK:                              /* RUDI: the sound dice */
+    case ACT_DICE_PART:
+        dice_roll(act == ACT_DICE_TRACK);
         break;
     case ACT_PERF:
         set_view(V_PERF);

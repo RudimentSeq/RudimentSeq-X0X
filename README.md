@@ -13,6 +13,9 @@ and both 303s. Everything X0X does is still here; X0X's own README follows below
   the bar; a 303 holds its notes to the next hit.
 - **Dice** per hand, a **PACK** of 16 rudiments per part that walks or shuffles pass by pass, accents, grace
   notes as 303 slides.
+- **Sound dice**: in a drum machine's or a 303's list (EDIT, then SEL), DICE THIS TRACK and DICE THE SOUND
+  roll the sound pots at random, as far as DICE says; the mix, tuning and volume stay, and HOME + REC undoes
+  a roll whole.
 
 Read the **[RUDI guide](docs/RUDI-GUIDE.md)** (illustrated). The changes, build by build, are in
 [RUDIMENTSEQ.md](RUDIMENTSEQ.md).

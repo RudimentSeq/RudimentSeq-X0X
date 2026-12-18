@@ -1,0 +1,57 @@
+# RUDI: the sound dice. EDIT shows the 909's BD; SEL's list ends with DICE (how far, %), DICE THIS TRACK and
+# DICE THE SOUND. A roll moves the sound pots and never a Level or Pan; HOME + REC takes the roll back whole;
+# at DICE 0% nothing moves; a 303 keeps its Tune and Volume.
+wait 300
+listen
+tap EDIT
+expect view 1
+expect part 0
+expect sound0.0.0 34
+expect sound0.0.3 61
+tap SEL
+turn SELECT 60
+shot dice_list.png
+tap SEL
+said DICED 50%
+expect sound0.0.3 61
+expect sound0.0.10 64
+expect sound0.1.4 58
+shot dice_rolled.png
+tap HOME
+wait 600
+press HOME
+tap REC
+release HOME
+expect sound0.0.0 34
+expect sound0.0.1 13
+expect sound0.0.2 80
+expect sound0.1.0 64
+# DICE at 0 %: a roll changes nothing and says so
+tap SEL
+turn SELECT 60
+turn SELECT -2
+turn ALGO -60
+turn SELECT 2
+tap SEL
+said 0%: NOTHING
+expect sound0.0.0 34
+# at 100 %, this track only: BD moves, SD stays
+turn SELECT -2
+turn ALGO 100
+turn SELECT 1
+tap SEL
+said BD DICED 100%
+expect sound0.1.0 64
+expect sound0.1.1 68
+expect sound0.0.3 61
+tap HOME
+# the 303 A: Tune and Volume stay
+turn ALGO 2
+expect part 2
+tap SEL
+turn SELECT 60
+tap SEL
+said 303A DICED 100%
+expect sound2.0.6 64
+expect sound2.0.7 110
+shot dice_303.png

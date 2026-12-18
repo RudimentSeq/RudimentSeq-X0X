@@ -144,6 +144,33 @@ two edge lines across the gap.
 OCT+ prints the line, replacing it. OCT- deals. The keys stay the 303's keyboard on these pages, except on
 PACK, where the white keys fill slots.
 
+## The sound dice
+
+![The 909's list after a roll: the header says 909 DICED 50 %, the DICE section at the end of the list](img/rudi/dice.png)
+
+The drum machines and the 303s are faithful clones, and a clone has the original's few knobs. The dice turn
+those knobs for you. Press **EDIT** on a 909, an 808 or a 303, then **SEL**: the part's list ends with a
+section called DICE.
+
+| Row | What it does |
+|---|---|
+| DICE | How far a roll goes, 0 to 100 %. Saved with the project. |
+| DICE THIS TRACK | Rolls the drum track on screen (BD, SD, the hat you picked with a black key). |
+| DICE THE SOUND | Rolls every track of the kit, or the whole 303. |
+
+A roll moves each sound pot toward a value drawn at random, by the DICE amount: at 100 % the pot lands on
+the random value, at 20 % it is nudged a fifth of the way there. Switches (DIST, the 808's SOUND, the 303's
+WAVE and DRVTYP) take a new position with that chance. The mix is never touched: LEVEL, PAN, REV and DLY
+stay where you set them, and so do a 303's TUNE and VOLUME, so a roll changes the sound and not the
+balance or the key. The kit's ACCENT stays too.
+
+![The 303 A's list after a roll at 100 %: VOLUME still 110, DRVTYP and ACCDEC rolled, the TONE page below shows the new cutoff, resonance, envelope and decay](img/rudi/dice-303.png)
+
+The header says what was rolled ("BD DICED 100%", "303A DICED 50%"). Roll again for another throw; **HOME +
+REC** undoes a roll whole, as any edit, and HOME + PLAY brings it back. A good way in: DICE at 30 % on a
+kit you like, DICE THE SOUND until something catches your ear, then turn DICE up and roll one track at a
+time. At 100 % the 808 can land on any of its seven distortions, which is where the surprises are.
+
 ## Quick reference
 
 | Do this | To get |
@@ -158,7 +185,8 @@ PACK, where the white keys fill slots.
 | White key (PACK page) | Fill that slot with the knob's rudiment. |
 | HOME + REC | Undo a print, a clear, anything. |
 | SAVE + REC, then SEL | Clear the selected part in this pattern. |
+| EDIT, then SEL: DICE THIS TRACK / DICE THE SOUND | Roll the sound pots at random, by DICE %; the mix stays. |
 
-Everything on these pages is saved with the pattern, the packs with the project. A project from stock X0X
+Everything on these pages is saved with the pattern, the packs and the DICE amount with the project. A project from stock X0X
 loads here with RUDI off everywhere. The other way round does not work: this fork's patterns are a few
 bytes wider, so back your project up (tools/x0x_backup.py) before going back to stock X0X.
