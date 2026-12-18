@@ -107,6 +107,9 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, after build 8 (in the tree, not flashed): the DICE byte counts only as 0x80 | 0..100; anything else
+  (0, an old brightness 1..8, 0xFF) reads as 50 (ui.c dice_depth). The host rig gained `expect dice` (the byte as
+  saved); dice.x0x checks 128 at 0 % and 228 at 100 %. Jem's new-unit project of 2026-12-18 held 228 = 100 %.
 - 2026-12-18, build 8: the SOUND DICE (ui.c, "RUDI: the sound dice"). On a 909, 808 or 303's sound (EDIT), SEL's
   list ends with a DICE section: DICE (how far, 0-100 %, kept in proj.set.dice, the old brightness byte, 0x80 | %;
   older projects read 50), DICE THIS TRACK (the drum track on screen), DICE THE SOUND (the kit, or the 303). Each

@@ -1009,7 +1009,9 @@ static int expect(const char *what, const char *val)
         int t, v, i;
         sscanf(what, "sound%d.%d.%d", &t, &v, &i);
         got = proj.sound.v[t][v][i];
-    } else if (!strcmp(what, "mute"))
+    } else if (!strcmp(what, "dice"))               /* the sound dice's depth byte as saved (RUDI: 0x80 | %) */
+        got = proj.set.dice;
+    else if (!strcmp(what, "mute"))
         got = (int)seq.mute;
     else if (!strcmp(what, "vmute"))                /* drum tracks muted on their own (bit kit * 11 + track) */
         got = (int)seq.vmute;

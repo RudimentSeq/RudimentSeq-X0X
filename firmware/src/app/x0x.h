@@ -35,7 +35,7 @@ typedef struct {
     uint8_t accent_q7, keysound;         /* black drum keys sound: 0 = only when stopped or recording, 1 = always */
     uint8_t autosave_off;                /* 0: save by itself while stopped and idle (ui.c autosave) */
     uint8_t dice;                        /* RUDI: the sound dice's depth, 0x80 | 0..100 %. Was the screen's brightness
-                                          * (1..8, removed): a value without bit 7 (older projects) = the default, 50 */
+                                          * (1..8, removed): anything else (no bit 7, or 0xFF as a unit saved it) = 50 */
     uint8_t stereo;                      /* the pans the sound has: 0 none (saved mono), 1 the parts', 2 the
                                           * drum voices' too (PROJ_STEREO); a load centres what is missing */
     uint8_t snd_rev;                     /* the sound's layout (PROJ_SND_REV): 0 = before the 909 SD's DECAY */

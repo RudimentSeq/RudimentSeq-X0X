@@ -259,7 +259,7 @@ static const x0x_param_t DICE_P = {"DICE", 100, 50, 0};   /* RUDI: the sound dic
 static int dice_depth(void)
 {
     unsigned d = proj.set.dice;
-    return !(d & 0x80u) ? DICE_P.def : (d & 0x7Fu) > 100u ? 100 : (int)(d & 0x7Fu);
+    return (d & 0x80u) && (d & 0x7Fu) <= 100u ? (int)(d & 0x7Fu) : DICE_P.def;   /* else (0, 1..8, 0xFF): 50 */
 }
 static const x0x_param_t SREP_P = {"REPEAT", 7, 0, 0};    /* the bar plays 1-8 times */
 static const char *const BATT_N[] = {"EMPTY", "1/3", "2/3", "FULL", "USB POWER", "..."};

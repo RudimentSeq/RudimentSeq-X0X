@@ -31,6 +31,7 @@ tap SEL
 turn SELECT 60
 turn SELECT -2
 turn ALGO -60
+expect dice 128
 turn SELECT 2
 tap SEL
 said 0%: NOTHING
@@ -38,6 +39,7 @@ expect sound0.0.0 34
 # at 100 %, this track only: BD moves, SD stays
 turn SELECT -2
 turn ALGO 100
+expect dice 228
 turn SELECT 1
 tap SEL
 said BD DICED 100%
