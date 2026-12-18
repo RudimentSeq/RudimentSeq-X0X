@@ -236,6 +236,7 @@ static int print_kit(pattern_t *p, int kit, const rudi_cfg_t *c, uint32_t *rng)
     int len = d->len, s, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
+    d->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));   /* build 10: the part as long as the sticking needs */
     if (!c->add) {
         row_clear(d->hit[c->r_trk]);
         if (c->l_trk != c->r_trk)
@@ -262,6 +263,7 @@ static int print_bass(pattern_t *p, int b, const rudi_cfg_t *c, uint32_t *rng)
     int len = bp->len, s, t, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
+    bp->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));   /* build 10: the part as long as the sticking needs */
     for (s = 0; s < len; s++)                              /* the line replaced: rests (the notes stay for the editor) */
         bp->step[s].flags = G_REST;
     for (i = 0; (s = rudi_rate_pos(c->rate, i)) < len; i++) {
@@ -316,7 +318,7 @@ int rudi_print(pattern_t *p, int part, uint32_t entropy)
 
 /* the hit of a sticking on step s (from start, at the rate): 0 none (a rest, a step between hits, before START), else
  * 1 and *h; *held: the steps since the hit before (a step between hits at 1.5X and above), else 0 */
-static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate, const rudi_hit_t **h, int *held)
+static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate, uint32_t carry, const rudi_hit_t **h, int *held)
 {
     int i;
     *held = 0;
@@ -325,13 +327,35 @@ static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate, const r
     *held = rudi_rate_at(rate, s - (int)start, &i);
     if (*held)
         return 0;
-    *h = &rd->hits[i % rd->nHits];
+    *h = &rd->hits[(carry + (uint32_t)i) % (uint32_t)rd->nHits];   /* carry: the hits the bars before took (build 10) */
     return (*h)->hand >= 0;
+}
+
+/* build 10: LIVE carries the sticking on across the bars when no pack is on: the hits the laps before took, so a
+ * rudiment that does not divide the part goes on where it was instead of starting over at step 1 */
+static uint32_t live_carry(const rudi_cfg_t *c, int slot, uint32_t laps, int len)
+{
+    return slot >= 0 ? 0u : laps * (uint32_t)rudi_hits_in(c->rate, len - (int)c->start);
+}
+
+int rudi_fit_len(int hits, int rate, int len)
+{
+    int n = RUDI_RATE_N6[rate % RUDI_NRATES], m, cyc, fit;
+    if (hits < 1 || len < 1)
+        return len;
+    for (m = 1; (hits * m * n) % 6; m++)                /* whole stickings until the hits land on whole steps */
+        ;
+    cyc = hits * m * n / 6;
+    if (cyc > NSTEPS || len % cyc == 0)
+        return len;
+    fit = (len + cyc - 1) / cyc * cyc;
+    return fit <= NSTEPS ? fit : NSTEPS / cyc * cyc;
 }
 
 int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack_t *packs, rudi_step_t *o)
 {
     rudi_cfg_t c;
+    const rudiment_t *rd;
     const rudi_hit_t *h;
     int slot, held;
     o->mask = o->hits = 0;
@@ -341,7 +365,8 @@ int rudi_live(const pattern_t *p, int kit, int s, uint32_t laps, const rudi_pack
     if (!c.live)
         return 0;
     o->mask = 1u << c.r_trk | 1u << c.l_trk;
-    if (!hit_at(&RUDIMENTS[rudi_now(p, kit, laps, packs, &slot)], s, c.start, c.rate, &h, &held))
+    rd = &RUDIMENTS[rudi_now(p, kit, laps, packs, &slot)];
+    if (!hit_at(rd, s, c.start, c.rate, live_carry(&c, slot, laps, p->drum[kit % NKIT].len), &h, &held))
         return 1;
     o->hits = 1u << (h->hand ? c.l_trk : c.r_trk);
     o->accent = c.accent && h->accent;
@@ -361,7 +386,8 @@ int rudi_live_brk(const pattern_t *p, int s, uint32_t laps, const rudi_pack_t *p
     rudi_cfg_get(p, RUDI_BRK, &c);
     if (!c.live)
         return 0;
-    if (!hit_at(&RUDIMENTS[rudi_now(p, RUDI_BRK, laps, packs, &slot)], s & 15, 0, c.rate, &h, &held))
+    if (!hit_at(&RUDIMENTS[rudi_now(p, RUDI_BRK, laps, packs, &slot)], s & 15, 0, c.rate, live_carry(&c, slot, laps, 16),
+                &h, &held))
         return 1;
     *slice = (h->hand ? c.l_trk : c.r_trk) % 8;
     *prob = h->hand ? c.prb_l : c.prb_r;
@@ -375,6 +401,7 @@ int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_p
     const rudi_hit_t *h, *g;
     const bpart_t *bp = &p->bass[b & 1];
     int slot, held, x;
+    uint32_t carry;
     *prob = RUDI_PRB_MAX;
     st->note = (uint8_t)bass_root(bp);
     st->flags = G_REST;
@@ -382,8 +409,9 @@ int rudi_live_bass(const pattern_t *p, int b, int s, uint32_t laps, const rudi_p
     if (!c.live)
         return 0;
     rd = &RUDIMENTS[rudi_now(p, NKIT + (b & 1), laps, packs, &slot)];
-    if (!hit_at(rd, s, 0, c.rate, &h, &held)) {
-        if (held && hit_at(rd, s - held, 0, c.rate, &g, &x))
+    carry = live_carry(&c, slot, laps, bp->len);
+    if (!hit_at(rd, s, 0, c.rate, carry, &h, &held)) {
+        if (held && hit_at(rd, s - held, 0, c.rate, carry, &g, &x))
             st->flags = G_TIE;                             /* above 1X: the hit before holds through this step */
         return 1;
     }

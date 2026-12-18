@@ -2177,10 +2177,17 @@ static int rec_step(int track) { return eng_step[track]; }
 /* RUDI (seq/rudi.c) on the GEN view (a drum machine, or a 303's RUDI pages): OCT+ prints the rudiment along the part's
  * steps, OCT- deals one at random and prints it; on the PACK page OCT- deals the whole pack. The print is the pattern's
  * (undo as any); the pack is the project's */
+/* the part's length in steps (the break: its one bar) */
+static int rudi_part_len(const pattern_t *p, int k)
+{
+    return k < NKIT ? p->drum[k].len : k < NKIT + NBASS ? p->bass[k - NKIT].len : 16;
+}
+
 static void rudi_oct(int up)
 {
     pattern_t *p = cur_pat();
-    int k = ui.part, n;
+    int k = ui.part, n, len0 = rudi_part_len(p, k), len1;
+    char t[24], *q;
     uint32_t e = plat_ms() ^ (ui.frame << 7);
     rudi_cfg_t c;
     rudi_cfg_get(p, k, &c);
@@ -2200,7 +2207,13 @@ static void rudi_oct(int up)
         }
     }
     n = rudi_print(p, k, e);
-    say(rudi_get(c.rud)->sname, n ? (up ? ": PRINTED" : ": DEALT") : ": NO STEPS");
+    len1 = rudi_part_len(p, k);
+    q = put_s(t, n ? (up ? ": PRINTED" : ": DEALT") : ": NO STEPS");
+    if (len1 != len0) {                                /* build 10: the print made the part as long as the sticking needs */
+        q = put_i(put_s(q, ", "), len1);
+        put_s(q, " STEPS");
+    }
+    say(rudi_get(c.rud)->sname, t);
     mark_dirty();
 }
 

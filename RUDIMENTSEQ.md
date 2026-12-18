@@ -107,6 +107,20 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, build 10: THE PRINT FITS THE LENGTH, LIVE CARRIES ON (after Jem's question on the 808's #6 Triple
+  Stroke Roll at 2X: 5 R + 3 L, because 16 steps hold 8 hits at 2X and the sticking restarted at the bar).
+  rudi_fit_len(hits, rate, len) (rudi.c): the rudiment's cycle = the fewest whole stickings whose hits land on
+  whole steps (hits x m x N6 / 6); a print (print_kit, print_bass) sets the part's length to the smallest multiple
+  of the cycle >= the length, else the largest <= NSTEPS (64); a length that divides, or a cycle over 64, leaves
+  it (the print loops cut as before). The break's bar is fixed (print_brk unchanged). ui.c rudi_oct says the new
+  length ("TPL ROL: PRINTED, 24 STEPS"; rudi_part_len). LIVE: hit_at gained a carry = laps x the hits a bar holds
+  (rudi_hits_in(rate, len - start)) when no pack is on (live_carry), for the drums, the 303s and the break, so the
+  roll goes on across bars; with PACK on each pass starts its slot's rudiment fresh as before. Host rig: `expect
+  partlen`. Tests: rudi_test (fit cases, the roll's carry at 1X / 2X / with a pack; the older print counts updated
+  for the grown lengths: 3X 8 hits in 24, 1.5X 16 in 24, the 303 at 4X 8 in 32, at 1.5X 24 in 36, a 3-step part
+  grows to 8), scenario rudifit.x0x (the 808's roll at 2X: 24 steps, SD / RS whole, the header, undo back to 16,
+  a paradiddle leaves 16). Guide: PRINT and LIVE sections. Image 536104 B (build 9b: 535528), RAM 98172/98304,
+  pool 335384/344064. No storage change.
 - 2026-12-18, build 9b (the hands swapped on the GUI, Jem's ask while testing build 9): on every RUDI page the
   L hand sits left and the R hand right, as a drummer sees them: RUDIMENT (RUDMT, L TRK / L SLC, R TRK / R SLC,
   LIVE), HANDS (PRB L, PRB R, [ACCENT]); the RUDI view's hands line reads "L: SD    R: BD" (break: "L: SLICE 2

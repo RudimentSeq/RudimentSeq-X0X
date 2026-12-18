@@ -128,9 +128,9 @@ int main(void)
     n = rudi_print(&p, 0, 1u);
     CHECK(n == 64);
     CHECK(sm_get(p.drum[0].hit[RUDI_DEF_L], 63) && sm_get(p.drum[0].hit[RUDI_DEF_R], 61));
-    p.drum[0].len = 3;                                    /* a short part: 3 hits */
+    p.drum[0].len = 3;                                    /* a short part grows to the sticking (build 10): 8 steps, 8 hits */
     n = rudi_print(&p, 0, 1u);
-    CHECK(n == 3);
+    CHECK(n == 8 && p.drum[0].len == 8);
     printf("  ok   2X, start, lengths\n");
 
     /* the same track for both hands: one row, every hit */
@@ -147,7 +147,7 @@ int main(void)
         c.rud = (uint8_t)i; c.r_trk = 1; c.l_trk = 5; c.rate = (uint8_t)((i & 1) ? RUDI_RATE_2X : RUDI_RATE_1X); c.accent = 1; c.add = 0; c.start = (uint8_t)(i & 15);
         rudi_cfg_set(&p, i & 1, &c);
         n = rudi_print(&p, i & 1, 1u);
-        CHECK(n >= 0 && n <= 16);
+        CHECK(n >= 0 && n <= p.drum[i & 1].len && p.drum[i & 1].len <= NSTEPS && p.drum[i & 1].len % 1 == 0);
     }
     /* LIVE: off, the rows play; on, the hands' tracks come from the generator: the paradiddle step by step, its
      * accents, 2X's gaps, START's silence before, and nothing written */
@@ -430,16 +430,16 @@ int main(void)
         rudi_cfg_set(&p, 0, &c);
         rudi_cfg_get(&p, 0, &d);
         CHECK(d.rate == RUDI_RATE_3X && p.rudi[RX_RATE] == RUDI_RATE_3X + 1 && !(p.rsv[0] & RUDI_F_2X));
-        n = rudi_print(&p, 0, 1u);
-        CHECK(n == 6);
+        n = rudi_print(&p, 0, 1u);                                        /* (build 10: the part grows to 24: 8 hits) */
+        CHECK(n == 8 && p.drum[0].len == 24);
         CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && sm_get(p.drum[0].hit[RUDI_DEF_L], 3) && sm_get(p.drum[0].hit[RUDI_DEF_R], 6) &&
               sm_get(p.drum[0].hit[RUDI_DEF_R], 9) && sm_get(p.drum[0].hit[RUDI_DEF_L], 12) && sm_get(p.drum[0].hit[RUDI_DEF_R], 15));
         CHECK(!sm_get(p.drum[0].hit[RUDI_DEF_R], 1) && !sm_get(p.drum[0].hit[RUDI_DEF_L], 1) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 2));
         c.rate = RUDI_RATE_15X;                                           /* 1.5X: 0 1 3 4 6 7 9 10 12 13 15 = 11 hits */
         c.live = 1;
         rudi_cfg_set(&p, 0, &c);
-        n = rudi_print(&p, 0, 1u);
-        CHECK(n == 11);
+        n = rudi_print(&p, 0, 1u);                                        /* (build 10: 24 steps, 16 hits) */
+        CHECK(n == 16 && p.drum[0].len == 24);
         CHECK(sm_get(p.drum[0].hit[RUDI_DEF_R], 0) && sm_get(p.drum[0].hit[RUDI_DEF_L], 1) && sm_get(p.drum[0].hit[RUDI_DEF_R], 3) &&
               sm_get(p.drum[0].hit[RUDI_DEF_R], 4) && !sm_get(p.drum[0].hit[RUDI_DEF_R], 2) && !sm_get(p.drum[0].hit[RUDI_DEF_L], 2));
         CHECK(live(&p, 0, 2, &mask, &hits, &acc) && !hits);              /* LIVE: nothing on a held step */
@@ -453,8 +453,8 @@ int main(void)
         rudi_cfg_get(&p, NKIT, &c);
         c.rate = RUDI_RATE_4X;
         rudi_cfg_set(&p, NKIT, &c);
-        n = rudi_print(&p, NKIT, 1u);
-        CHECK(n == 4);
+        n = rudi_print(&p, NKIT, 1u);                                     /* (build 10: 32 steps, 8 hits) */
+        CHECK(n == 8 && p.bass[0].len == 32);
         for (s = 0; s < 16; s++)
             CHECK(bstep_gate(&p.bass[0].step[s]) == (s % 4 == 0 ? G_NOTE : G_TIE));
         c.live = 1;
@@ -464,8 +464,8 @@ int main(void)
         CHECK(rudi_live_bass(&p, 0, 7, 0, 0, &st, &prob) && bstep_gate(&st) == G_TIE);
         c.rate = RUDI_RATE_15X; c.live = 0;
         rudi_cfg_set(&p, NKIT, &c);
-        n = rudi_print(&p, NKIT, 1u);
-        CHECK(n == 11);
+        n = rudi_print(&p, NKIT, 1u);                                     /* (build 10: 32 -> 36 steps, 24 hits) */
+        CHECK(n == 24 && p.bass[0].len == 36);
         CHECK(bstep_gate(&p.bass[0].step[0]) == G_NOTE && bstep_gate(&p.bass[0].step[1]) == G_NOTE &&
               bstep_gate(&p.bass[0].step[2]) == G_TIE && bstep_gate(&p.bass[0].step[3]) == G_NOTE);
         /* a build-3 pattern: its rate bytes 0, the 2X flags say the rate; the first set writes the byte */
@@ -627,6 +627,48 @@ int main(void)
                 CHECK(raw[NPAT * sizeof(pattern_t) + i] == (uint8_t)(i * 7));
         }
         printf("  ok   build 9: the break's hands are slices, PRINT chops, LIVE, widen 8 -> 9\n");
+    }
+
+    /* build 10: a print makes the part as long as the sticking needs; LIVE carries the sticking across the bars */
+    {
+        rudi_step_t rs;
+        rudi_pack_t packs[RUDI_NPARTS];
+        int j;
+        CHECK(rudi_fit_len(12, RUDI_RATE_2X, 16) == 24);                 /* Triple Stroke Roll at 2X: 24 steps */
+        CHECK(rudi_fit_len(12, RUDI_RATE_1X, 16) == 24);
+        CHECK(rudi_fit_len(8, RUDI_RATE_1X, 16) == 16);                  /* a paradiddle divides: unchanged */
+        CHECK(rudi_fit_len(8, RUDI_RATE_15X, 16) == 24);                 /* 1.5X: 12-step cycle */
+        CHECK(rudi_fit_len(8, RUDI_RATE_3X, 16) == 24);
+        CHECK(rudi_fit_len(8, RUDI_RATE_133X, 16) == 32);                /* 1.33X: 3 stickings in 32 steps */
+        CHECK(rudi_fit_len(12, RUDI_RATE_2X, 64) == 48);                 /* past 64: the largest that fits */
+        CHECK(rudi_fit_len(24, RUDI_RATE_4X, 16) == 16);                 /* one cycle longer than 64: as it was */
+        CHECK(rudi_fit_len(12, RUDI_RATE_1X, 24) == 24);
+        for (j = 0; j < RUDI_NPARTS; j++)
+            rudi_pack_defaults(&packs[j]);
+        for (j = 0; j < RUDI_PACK; j++)
+            packs[0].slot[j] = 5;
+        pattern_init(&p, 1, 2);
+        rudi_cfg_get(&p, 0, &c);
+        c.rud = 5;                                                       /* #6 Triple Stroke Roll: R R R L L L R R R L L L */
+        c.live = 1;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_get(5)->nHits == 12);
+        CHECK(rudi_live(&p, 0, 0, 0, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);          /* bar 1 step 1: R */
+        CHECK(rudi_live(&p, 0, 3, 0, 0, &rs) && rs.hits == 1u << RUDI_DEF_L);
+        CHECK(rudi_live(&p, 0, 0, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_L);          /* bar 2 step 1: hit 17 = L */
+        CHECK(rudi_live(&p, 0, 2, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);          /* hit 19 = R */
+        CHECK(rudi_live(&p, 0, 0, 3, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);          /* bar 4 = hit 49: back on R */
+        c.rate = RUDI_RATE_2X;
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_live(&p, 0, 0, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);          /* 2X: 8 hits a bar; hit 9 = R */
+        CHECK(rudi_live(&p, 0, 2, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_L);          /* hit 10 = L */
+        c.pack = 1;                                                      /* a pack on: each pass starts fresh */
+        rudi_cfg_set(&p, 0, &c);
+        CHECK(rudi_live(&p, 0, 0, 1, packs, &rs) && rs.hits == 1u << RUDI_DEF_R);
+        CHECK(rudi_live(&p, 0, 2, 1, packs, &rs) && rs.hits == 1u << RUDI_DEF_R);
+        c.pack = 0;
+        rudi_cfg_set(&p, 0, &c);
+        printf("  ok   build 10: the print fits the length, LIVE carries on\n");
     }
 
     /* DEAL: in range, and not one rudiment every time */

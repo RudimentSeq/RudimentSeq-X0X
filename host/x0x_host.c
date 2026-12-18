@@ -939,6 +939,9 @@ static int expect(const char *what, const char *val)
         pref_t r = pg.r[cur_page()][(atoi(what + 7) - 1) & 3];
         const x0x_param_t *d = pref_desc(r);
         got = d && pref_get(r) == d->def;
+    } else if (!strcmp(what, "partlen")) {         /* the selected part's length in steps (the break: 16) */
+        const pattern_t *pp = &proj.pat[seq.ppat[ui.part < NPARTS ? ui.part : 0]];
+        got = ui.part < NKIT ? pp->drum[ui.part].len : ui.part < NKIT + NBASS ? pp->bass[ui.part - NKIT].len : 16;
     } else if (!strcmp(what, "page")) {            /* the view's knob page (0-based) */
         got = cur_page();
     } else if (!strncmp(what, "knobval", 7)) {      /* knobvalK: knob K (1-4) on this page, its value (-1 none) */

@@ -71,6 +71,10 @@ With LIVE on, **OCT-** deals a new rudiment and you hear it at once; nothing is 
 
 ![After a deal with LIVE on: Congas Samba 1, heard, not written](img/rudi/dealt.png)
 
+A rudiment that does not divide the part, say the twelve-hit Triple Stroke Roll in sixteen steps, carries on
+across the bars under LIVE instead of starting over at step 1, so the roll stays a roll. (With PACK on each
+pass starts its rudiment fresh, as a pack means it to.)
+
 LIVE is saved with the pattern. To hear a printed part again, turn LIVE off. To empty a part, hold SAVE and
 press REC, then SEL to confirm.
 
@@ -88,8 +92,16 @@ press REC, then SEL to confirm.
 | START | The step the sticking starts on, 1 to 16. |
 
 RATE is the knob to play with. The same sticking at 1.5X lands in places a 16-step grid never puts anything,
-3X stretches a paradiddle over three bars, and 2.5X comes round against the bar only every five bars. A triplet rudiment prints onto the 16th grid as it is; give the
+and 2.5X comes round only every five bars. A triplet rudiment prints onto the 16th grid as it is; give the
 part a triplet RATE on SEQ for the real feel.
+
+**The print sets the length.** A sticking that does not come round whole in the part gets the room it needs:
+the print makes the part the smallest multiple of the rudiment's cycle that is at least as long as it was,
+up to 64 steps, and the header says so ("TPL ROL: PRINTED, 24 STEPS"). The Triple Stroke Roll, twelve hits,
+at 2X in a 16-step part makes it 24 steps and prints R R R L L L R R R L L L whole; a paradiddle at 1.5X
+makes it 24, at 3X 24, at 1.33X 32. When a part already divides, nothing changes. When even one cycle is
+longer than 64 steps the print loops cut, as before. Undo (HOME + REC) takes the length back with the print.
+The break is one bar of sixteen: there the sticking is cut at the bar.
 
 ## The HANDS page
 

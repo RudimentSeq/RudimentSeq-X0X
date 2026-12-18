@@ -38,7 +38,7 @@ typedef struct {
 } rudiment_t;
 
 #define RUDI_VERSION "r0.1"           /* the splash and ABOUT: the release (the release page, README) */
-#define RUDI_BUILD 9                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
+#define RUDI_BUILD 10                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
@@ -78,6 +78,12 @@ static const uint8_t RUDI_RATE_UI[RUDI_NRATES] = {RUDI_RATE_1X, RUDI_RATE_133X, 
                                                   RUDI_RATE_2X, RUDI_RATE_25X, RUDI_RATE_3X, RUDI_RATE_35X, RUDI_RATE_4X};
 /* the step (from the start) of hit i at that rate */
 static inline int rudi_rate_pos(int rate, int i) { return (i * (int)RUDI_RATE_N6[rate % RUDI_NRATES]) / 6; }
+/* the hits that land in `steps` steps at the rate (hit i sits on step i * N6 / 6, so i < 6 * steps / N6) */
+static inline int rudi_hits_in(int rate, int steps)
+{
+    int n = RUDI_RATE_N6[rate % RUDI_NRATES];
+    return steps <= 0 ? 0 : (6 * steps + n - 1) / n;
+}
 /* step s (from the start) at that rate: 0 and *hit = the hit there, else the steps since the hit before (held) */
 static inline int rudi_rate_at(int rate, int s, int *hit)
 {
@@ -146,6 +152,10 @@ int rudi_now(const pattern_t *p, int part, uint32_t laps, const rudi_pack_t *pac
 /* the sticking written along the part's steps as the settings say (a kit: the hands' rows and the accent row; a 303:
  * the line), the dice rolled with `entropy` when a hand's probability is under RUDI_PRB_MAX: hits written */
 int rudi_print(pattern_t *p, int part, uint32_t entropy);
+/* build 10: the part length a print of `hits` hits at the rate needs so the sticking (and the rate's placement) comes
+ * round whole: the smallest multiple of the rudiment's cycle that is >= len, else the largest <= NSTEPS; len itself
+ * when it already divides, or when even one cycle is longer than NSTEPS (the print then loops cut, as before) */
+int rudi_fit_len(int hits, int rate, int len);
 /* a rudiment drawn at random from any entropy (time, key presses): the next DEAL */
 int rudi_deal(uint32_t entropy);
 /* LIVE (the audio ISR, and the drum grid's preview): what the generator plays on step s of the kit's part on pass

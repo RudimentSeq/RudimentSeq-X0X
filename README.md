@@ -13,6 +13,10 @@ and both 303s. Everything X0X does is still here; X0X's own README follows below
   the bar; a 303 holds its notes to the next hit.
 - **Dice** per hand, a **PACK** of 16 rudiments per part that walks or shuffles pass by pass, accents, grace
   notes as 303 slides.
+- **The print fits the length, LIVE carries on**: a rudiment that does not come round whole in the part (the
+  twelve-hit Triple Stroke Roll in sixteen steps, a paradiddle at 1.5X) gets the room it needs: OCT+ makes
+  the part the smallest multiple of its cycle, up to 64 steps, and says so; under LIVE the sticking carries
+  on across the bars instead of starting over.
 - **RUDI on the break**: ARP on the BREAK opens its RUDI pages; the hands are two slices of loop A (R SLC,
   L SLC), OCT+ prints the sticking as the bar's 16ths with their slice pinned, LIVE plays the chop with
   nothing written. The dice, the packs and the rates work as on the drums.
