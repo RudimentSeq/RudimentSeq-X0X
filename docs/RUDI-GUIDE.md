@@ -73,7 +73,8 @@ With LIVE on, **OCT-** deals a new rudiment and you hear it at once; nothing is 
 
 A rudiment that does not divide the part, say the twelve-hit Triple Stroke Roll in sixteen steps, carries on
 across the bars under LIVE instead of starting over at step 1, so the roll stays a roll. (With PACK on each
-pass starts its rudiment fresh, as a pack means it to.)
+pass starts its rudiment fresh, as a pack means it to.) FIT on the HANDS page turns this off: with FIT off
+the sticking starts over at every bar, the one-bar feel.
 
 LIVE is saved with the pattern. To hear a printed part again, turn LIVE off. To empty a part, hold SAVE and
 press REC, then SEL to confirm.
@@ -101,20 +102,29 @@ up to 64 steps, and the header says so ("TPL ROL: PRINTED, 24 STEPS"). The Tripl
 at 2X in a 16-step part makes it 24 steps and prints R R R L L L R R R L L L whole; a paradiddle at 1.5X
 makes it 24, at 3X 24, at 1.33X 32. When a part already divides, nothing changes. When even one cycle is
 longer than 64 steps the print loops cut, as before. Undo (HOME + REC) takes the length back with the print.
-The break is one bar of sixteen: there the sticking is cut at the bar.
+The break is one bar of sixteen: there the sticking is cut at the bar. With FIT off (HANDS page) a print
+stays within the length as it did before build 10: the Triple Stroke Roll at 2X in 16 steps prints its first
+eight hits, R R R L L L R R.
 
 ## The HANDS page
 
-![The HANDS page: PRB L 60 %, PRB R 100 %](img/rudi/hands.png)
+![The HANDS page: PRB L 60 %, PRB R 100 %, FIT ON](img/rudi/hands.png)
 
 | Knob | What it does |
 |---|---|
 | PRB L | The left hand's probability, 0 to 100 %. |
 | PRB R | The right hand's probability. |
+| FIT | ON: a print makes the part as long as the sticking needs, and LIVE carries the sticking on across the bars. OFF: one bar; the print stays within the length and LIVE starts the sticking over at every bar line. |
 | ACCENT | On a 303: accents on or off (the drums have it on PRINT). |
 
 The dice roll hit by hit. Live, a hand plays a hit only when its dice say so; a print writes only the hits
 that won. 100 % is the plain sticking. Thin out one hand and the groove opens up.
+
+**FIT** is the switch between the two feels, saved with the pattern, part by part, on by default. A rudiment
+that does not come round whole in a bar, say a paradiddle at 1.33X (twelve hits in sixteen steps), is a
+different groove either way: with FIT on it comes round every two bars, whole; with FIT off the bar cuts it
+and the sticking starts over at step 1, a lopsided one-bar loop that can be the better one. Turn it while
+LIVE plays and hear the difference at once; the footer says FIT OFF while it is off.
 
 ## The PACK page
 
@@ -220,6 +230,7 @@ time. At 100 % the 808 can land on any of its seven distortions, which is where 
 | OCT+ | Print the rudiment. |
 | OCT- | Deal one at random (LIVE on: heard only). On PACK: deal the pack. |
 | LIVE on | The hands play from the generator, nothing written, hollow on the part page. |
+| FIT (HANDS page) | ON: the print grows the part to fit the sticking, LIVE carries it on across bars. OFF: one bar, cut at the bar. |
 | White key (PACK page) | Fill that slot with the knob's rudiment. |
 | HOME + REC | Undo a print, a clear, anything. |
 | SAVE + REC, then SEL | Clear the selected part in this pattern. |

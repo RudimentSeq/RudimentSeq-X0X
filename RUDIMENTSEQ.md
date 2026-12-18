@@ -107,6 +107,18 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-18, build 11: FIT, THE SWITCH (Jem, testing build 10: keep it if the groove is not lost, but a switch on
+  the RUDI pages rather than menu diving). rudi_cfg_t gained `fit`; rudi.h RX_NOFIT 14: bit k = part k's FIT off,
+  stored inverted so every older pattern (and a fresh one: rudi_brk_defaults clears the byte) reads FIT on =
+  build 10's way. print_kit / print_bass fit the length only with FIT on; live_carry returns 0 with FIT off, so
+  LIVE starts the sticking over every bar (the one-bar feel of builds 3-9); the break's print is one bar either
+  way, FIT governs its LIVE carry. ui.c: RD_FIT, the FIT knob (ON/OFF) third on the HANDS page of the drums and
+  the break, fourth on the 303's (after ACCENT); draw_rudi's footer says FIT OFF; the ARP help line "PRB DICE,
+  PACK, FIT OFF: 1 BAR" (six lines, the limit). Tests: rudi_test build 11 (defaults, the byte per part, the 808's
+  roll at 2X printed in 16 with FIT off, LIVE restart / carry on the drums, a 303 and the break), rudifit.x0x
+  (FIT off on the HANDS page: 16 steps, 8 hits, the footer; on again: 24). Guide: HANDS table and a FIT
+  paragraph, PRINT, LIVE, quick reference; hands.png retaken. Image 536360 B (build 10: 536104), RAM
+  98172/98304, pool 335384/344064. Storage: rudi[14] taken (15 spare); no size change.
 - 2026-12-18, build 10: THE PRINT FITS THE LENGTH, LIVE CARRIES ON (after Jem's question on the 808's #6 Triple
   Stroke Roll at 2X: 5 R + 3 L, because 16 steps hold 8 hits at 2X and the sticking restarted at the bar).
   rudi_fit_len(hits, rate, len) (rudi.c): the rudiment's cycle = the fewest whole stickings whose hits land on

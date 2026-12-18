@@ -671,6 +671,81 @@ int main(void)
         printf("  ok   build 10: the print fits the length, LIVE carries on\n");
     }
 
+    /* build 11: FIT, a switch on each part: off, a print stays within the length and LIVE starts the sticking over
+     * every bar (the one-bar feel of builds 3-9); on, build 10's way. Stored off in rudi[RX_NOFIT], bit = part, so
+     * every older pattern reads FIT on; the break's rudi_brk_defaults clears it */
+    {
+        rudi_step_t rs;
+        bstep_t st, s0;
+        uint8_t pr;
+        int part, sl;
+        pattern_init(&p, 1, 2);
+        CHECK(p.rudi[RX_NOFIT] == 0);
+        for (part = 0; part < RUDI_NPARTS; part++) {
+            rudi_cfg_get(&p, part, &c);
+            CHECK(c.fit);
+        }
+        rudi_cfg_get(&p, 1, &c);
+        c.rud = 5; c.rate = RUDI_RATE_2X; c.fit = 0;                     /* the 808's Triple Stroke Roll at 2X, FIT off */
+        rudi_cfg_set(&p, 1, &c);
+        CHECK(p.rudi[RX_NOFIT] == 0x02);
+        rudi_cfg_get(&p, 0, &d);
+        CHECK(d.fit && d.rate == RUDI_RATE_1X);                          /* the 909's own bit untouched */
+        rudi_cfg_get(&p, 1, &d);
+        CHECK(!d.fit && d.rud == 5 && d.rate == RUDI_RATE_2X);
+        n = rudi_print(&p, 1, 1u);                                       /* 16 steps hold 8 hits: 5 R + 3 L, as before build 10 */
+        CHECK(n == 8 && p.drum[1].len == 16);
+        CHECK(sm_get(p.drum[1].hit[RUDI_DEF_R], 0) && sm_get(p.drum[1].hit[RUDI_DEF_R], 2) && sm_get(p.drum[1].hit[RUDI_DEF_R], 4) &&
+              sm_get(p.drum[1].hit[RUDI_DEF_L], 6) && sm_get(p.drum[1].hit[RUDI_DEF_L], 8) && sm_get(p.drum[1].hit[RUDI_DEF_L], 10) &&
+              sm_get(p.drum[1].hit[RUDI_DEF_R], 12) && sm_get(p.drum[1].hit[RUDI_DEF_R], 14));
+        CHECK(!sm_get(p.drum[1].hit[RUDI_DEF_L], 0) && !sm_get(p.drum[1].hit[RUDI_DEF_R], 6) && !sm_get(p.drum[1].hit[RUDI_DEF_L], 14));
+        c.live = 1;                                                      /* LIVE, FIT off: bar 2 starts over on R */
+        rudi_cfg_set(&p, 1, &c);
+        CHECK(rudi_live(&p, 1, 0, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);
+        CHECK(rudi_live(&p, 1, 2, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);
+        CHECK(rudi_live(&p, 1, 6, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_L);
+        c.fit = 1;                                                       /* FIT on again: bar 2 goes on with hit 9 = R, 10 = L */
+        rudi_cfg_set(&p, 1, &c);
+        CHECK(p.rudi[RX_NOFIT] == 0);
+        CHECK(rudi_live(&p, 1, 0, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_R);
+        CHECK(rudi_live(&p, 1, 2, 1, 0, &rs) && rs.hits == 1u << RUDI_DEF_L);
+        c.live = 0; c.fit = 0;
+        rudi_cfg_set(&p, 1, &c);
+        /* a 303, FIT off: the paradiddle at 1.5X stays in 16 steps (11 hits); FIT on, 24 (16 hits) */
+        rudi_cfg_get(&p, NKIT + 1, &c);
+        c.rate = RUDI_RATE_15X; c.fit = 0;
+        rudi_cfg_set(&p, NKIT + 1, &c);
+        CHECK(p.rudi[RX_NOFIT] == 0x0A);
+        n = rudi_print(&p, NKIT + 1, 1u);
+        CHECK(n == 11 && p.bass[1].len == 16);
+        c.fit = 1;
+        rudi_cfg_set(&p, NKIT + 1, &c);
+        n = rudi_print(&p, NKIT + 1, 1u);
+        CHECK(n == 16 && p.bass[1].len == 24);
+        c.live = 1; c.rud = 5; c.rate = RUDI_RATE_1X;                    /* LIVE on the 303, 12 hits in 16 steps */
+        rudi_cfg_set(&p, NKIT + 1, &c);
+        p.bass[1].len = 16;
+        CHECK(rudi_live_bass(&p, 1, 0, 0, 0, &s0, &pr) && bstep_gate(&s0) == G_NOTE);     /* bar 1: R = the root */
+        CHECK(rudi_live_bass(&p, 1, 0, 1, 0, &st, &pr) && st.note != s0.note);            /* bar 2 carries: hit 17 = L, a fifth up */
+        c.fit = 0;
+        rudi_cfg_set(&p, NKIT + 1, &c);
+        CHECK(rudi_live_bass(&p, 1, 0, 1, 0, &st, &pr) && st.note == s0.note);            /* FIT off: bar 2 starts over on R */
+        /* the break: FIT governs LIVE's carry (its print is one bar either way) */
+        rudi_cfg_get(&p, RUDI_BRK, &c);
+        c.rud = 5; c.live = 1;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        CHECK(c.fit);
+        CHECK(rudi_live_brk(&p, 0, 0, 0, &sl, &pr) && sl == RUDI_DEF_BR);                /* bar 1: R = slice 1 */
+        CHECK(rudi_live_brk(&p, 0, 1, 0, &sl, &pr) && sl == RUDI_DEF_BL);                /* bar 2 carries: hit 17 = L */
+        c.fit = 0;
+        rudi_cfg_set(&p, RUDI_BRK, &c);
+        CHECK(p.rudi[RX_NOFIT] == 0x1A);
+        CHECK(rudi_live_brk(&p, 0, 1, 0, &sl, &pr) && sl == RUDI_DEF_BR);                /* FIT off: bar 2 starts over */
+        rudi_brk_defaults(&p);
+        CHECK(p.rudi[RX_NOFIT] == 0);
+        printf("  ok   build 11: FIT, the switch between the one-bar way and the fit\n");
+    }
+
     /* DEAL: in range, and not one rudiment every time */
     {
         int seen[RUDI_NUM] = {0}, distinct = 0;

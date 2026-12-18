@@ -40,7 +40,7 @@ void rudi_brk_defaults(pattern_t *p)
     p->brk.rsv[1] = 0;
     p->rudi[RX_BRK] = (RUDI_RATE_1X + 1) << 4;
     p->rudi[RX_BRK_PRB] = 0xFF;
-    p->rudi[RX_BRK_PRB + 1] = p->rudi[RX_BRK_PRB + 2] = 0;
+    p->rudi[RX_NOFIT] = p->rudi[RX_NOFIT + 1] = 0;    /* every part FIT on (build 11), 15 spare */
 }
 
 void rudi_pattern_widen(pattern_t *p, uint32_t old)
@@ -64,6 +64,7 @@ void rudi_cfg_get(const pattern_t *p, int part, rudi_cfg_t *c)
     unsigned k = (unsigned)part % RUDI_NPARTS, prb;
     c->r_trk = c->l_trk = c->add = c->start = c->interval = 0;
     c->pack = (p->rsv[2] >> k) & 1u;
+    c->fit = ((p->rudi[RX_NOFIT] >> k) & 1u) == 0;    /* build 11: stored off, so every older pattern fits */
     if (k < NKIT) {
         const dpart_t *d = &p->drum[k];
         unsigned t = d->rsv[1], f = p->rsv[k];
@@ -113,6 +114,7 @@ void rudi_cfg_set(pattern_t *p, int part, const rudi_cfg_t *c)
     unsigned k = (unsigned)part % RUDI_NPARTS;
     uint8_t prb = (uint8_t)((c->prb_r & 15u) << 4 | (c->prb_l & 15u));
     p->rsv[2] = (uint8_t)((p->rsv[2] & ~(1u << k)) | ((c->pack ? 1u : 0u) << k));
+    p->rudi[RX_NOFIT] = (uint8_t)((p->rudi[RX_NOFIT] & ~(1u << k)) | ((c->fit ? 0u : 1u) << k));
     if (k == RUDI_BRK) {                               /* the break (build 9) */
         p->brk.rsv[0] = (uint8_t)(c->rud % RUDI_NUM);
         p->brk.rsv[1] = (uint8_t)(((c->r_trk & 7u) + 1u) << 4 | ((c->l_trk & 7u) + 1u));
@@ -236,7 +238,8 @@ static int print_kit(pattern_t *p, int kit, const rudi_cfg_t *c, uint32_t *rng)
     int len = d->len, s, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
-    d->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));   /* build 10: the part as long as the sticking needs */
+    if (c->fit)                                        /* build 10: the part as long as the sticking needs (build 11: FIT) */
+        d->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));
     if (!c->add) {
         row_clear(d->hit[c->r_trk]);
         if (c->l_trk != c->r_trk)
@@ -263,7 +266,8 @@ static int print_bass(pattern_t *p, int b, const rudi_cfg_t *c, uint32_t *rng)
     int len = bp->len, s, t, i, n = 0;
     if (len < 1 || len > NSTEPS || rd->nHits < 1)
         return 0;
-    bp->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));   /* build 10: the part as long as the sticking needs */
+    if (c->fit)                                        /* build 10: the part as long as the sticking needs (build 11: FIT) */
+        bp->len = (uint8_t)(len = rudi_fit_len(rd->nHits, c->rate, len));
     for (s = 0; s < len; s++)                              /* the line replaced: rests (the notes stay for the editor) */
         bp->step[s].flags = G_REST;
     for (i = 0; (s = rudi_rate_pos(c->rate, i)) < len; i++) {
@@ -332,10 +336,11 @@ static int hit_at(const rudiment_t *rd, int s, unsigned start, int rate, uint32_
 }
 
 /* build 10: LIVE carries the sticking on across the bars when no pack is on: the hits the laps before took, so a
- * rudiment that does not divide the part goes on where it was instead of starting over at step 1 */
+ * rudiment that does not divide the part goes on where it was instead of starting over at step 1 (build 11: only
+ * with FIT on; FIT off restarts the sticking every bar, the one-bar feel of builds 3-9) */
 static uint32_t live_carry(const rudi_cfg_t *c, int slot, uint32_t laps, int len)
 {
-    return slot >= 0 ? 0u : laps * (uint32_t)rudi_hits_in(c->rate, len - (int)c->start);
+    return slot >= 0 || !c->fit ? 0u : laps * (uint32_t)rudi_hits_in(c->rate, len - (int)c->start);
 }
 
 int rudi_fit_len(int hits, int rate, int len)

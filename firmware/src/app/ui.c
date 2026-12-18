@@ -210,7 +210,7 @@ static const x0x_param_t GEN_P[NGEN] = {
 /* RUDI (seq/rudi.c): a drum machine's rudiment generator, on the 303s' GEN view (ARP). The settings are the
  * pattern's (rudi_cfg_t); the kit's track names label the hands' knobs */
 enum { RD_RUD, RD_R, RD_L, RD_RATE, RD_ACC, RD_MODE, RD_START, RD_LIVE, RD_PRBR, RD_PRBL, RD_PACK, RD_ORDER, RD_REPS,
-       RD_SLOTS, RD_INT, NRD };
+       RD_SLOTS, RD_INT, RD_FIT, NRD };
 static const char *const RRATE_N[RUDI_NRATES] = {"1X", "1.33X", "1.5X", "1.67X", "2X", "2.5X", "3X", "3.5X", "4X"};   /* RUDI_RATE_UI order */
 static const char *const RMODE_N[] = {"REPL", "ADD"};
 static const char *const RORD_N[] = {"CHAIN", "SHUFF"};
@@ -222,14 +222,14 @@ static const char *const RINT_N[RUDI_NINT] = {"-12", "-7", "-5", "-3", "-2", "UN
      {"RATE", RUDI_NRATES - 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}, \
      {"LIVE", 1, 0, ONOFF_N}, {"PRB R", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, {"PRB L", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, \
      {"PACK", 1, 0, ONOFF_N}, {"ORDER", 1, 0, RORD_N}, {"REPS", 7, 0, 0}, {"SLOTS", RUDI_PACK - 1, 7, 0}, \
-     {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}}
+     {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}, {"FIT", 1, 1, ONOFF_N}}
 static const char *const SLC_N[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};   /* the break's hands: slices of loop A */
 #define RUDI_BROW \
     {{"RUDMT", RUDI_NUM - 1, RUDI_DEF_RUD, 0}, {"R SLC", 7, RUDI_DEF_BR, SLC_N}, {"L SLC", 7, RUDI_DEF_BL, SLC_N}, \
      {"RATE", RUDI_NRATES - 1, 0, RRATE_N}, {"ACCENT", 1, 1, ONOFF_N}, {"MODE", 1, 0, RMODE_N}, {"START", 15, 0, 0}, \
      {"LIVE", 1, 0, ONOFF_N}, {"PRB R", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, {"PRB L", RUDI_PRB_MAX, RUDI_PRB_MAX, 0}, \
      {"PACK", 1, 0, ONOFF_N}, {"ORDER", 1, 0, RORD_N}, {"REPS", 7, 0, 0}, {"SLOTS", RUDI_PACK - 1, 7, 0}, \
-     {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}}
+     {"L INT", RUDI_NINT - 1, RUDI_DEF_INT, RINT_N}, {"FIT", 1, 1, ONOFF_N}}
 static const x0x_param_t RUDI_P[RUDI_NPARTS][NRD] = {RUDI_ROW(N909), RUDI_ROW(N808), RUDI_ROW(0), RUDI_ROW(0), RUDI_BROW};
 enum { SQ_SWING, SQ_DLEN, SQ_DRATE, SQ_BLEN, SQ_BRATE, SQ_BDIR, SQ_BTRANS, SQ_TEMPO, SQ_ACCENT, SQ_CLK, SQ_NOTES,
        SQ_THEME, SQ_KEYLED, SQ_KEYSOUND, SQ_AUTOSAVE, NSQ };
@@ -395,6 +395,7 @@ static int pref_get(pref_t r)
         case RD_REPS: return rudi_pack_reps(pk) - 1;
         case RD_SLOTS: return rudi_pack_len(pk) - 1;
         case RD_INT: return c.interval;
+        case RD_FIT: return c.fit;
         default: return c.start;
         }
     }
@@ -499,6 +500,7 @@ static void pref_set(pref_t r, int v)
         case RD_PRBL: c.prb_l = (uint8_t)v; break;
         case RD_PACK: c.pack = (uint8_t)v; break;
         case RD_INT: c.interval = (uint8_t)v; break;
+        case RD_FIT: c.fit = (uint8_t)v; break;
         default: c.start = (uint8_t)v; break;
         }
         rudi_cfg_set(rp, part, &c);
@@ -959,7 +961,7 @@ static void build_pages(void)
             add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_L), PR(R_RUDI, k, 0, RD_R),
                      PR(R_RUDI, k, 0, RD_LIVE));                              /* (the L hand left, the R hand right) */
             add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), NONE, NONE, NONE);   /* (no accent, mode or start: 16 steps from 1) */
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), NONE, NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_FIT), NONE);
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
             break;
@@ -970,7 +972,7 @@ static void build_pages(void)
                      PR(R_RUDI, k, 0, RD_LIVE));                              /* (the L hand left, the R hand right) */
             add_page("PRINT", PR(R_RUDI, k, 0, RD_RATE), PR(R_RUDI, k, 0, RD_ACC), PR(R_RUDI, k, 0, RD_MODE),
                      PR(R_RUDI, k, 0, RD_START));
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), NONE, NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_FIT), NONE);
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
             break;
@@ -983,7 +985,8 @@ static void build_pages(void)
             int k = ui.part;
             add_page("RUDIMENT", PR(R_RUDI, k, 0, RD_RUD), PR(R_RUDI, k, 0, RD_INT), PR(R_RUDI, k, 0, RD_RATE),
                      PR(R_RUDI, k, 0, RD_LIVE));
-            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_ACC), NONE);
+            add_page("HANDS", PR(R_RUDI, k, 0, RD_PRBL), PR(R_RUDI, k, 0, RD_PRBR), PR(R_RUDI, k, 0, RD_ACC),
+                     PR(R_RUDI, k, 0, RD_FIT));
             add_page("PACK", PR(R_RUDI, k, 0, RD_PACK), PR(R_RUDI, k, 0, RD_ORDER), PR(R_RUDI, k, 0, RD_REPS),
                      PR(R_RUDI, k, 0, RD_SLOTS));
         }
@@ -1350,7 +1353,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
                                                            : "RUDI: A RUDIMENT AS THE LINE");
             L(is_drum() ? "L HAND, R HAND: A TRACK EACH" : ui.part == PART_BRK ? "L SLC, R SLC: A SLICE EACH"
                                                           : "L HAND: L INT UP, R HAND: ROOT");
-            if (gen) { L("LIVE: HEAR IT, NOTHING WRITTEN"); L("OCT+: PRINT   OCT-: DEAL"); L("PRB: THE DICE   PACK: A CHAIN"); }
+            if (gen) { L("LIVE: HEAR IT, NOTHING WRITTEN"); L("OCT+: PRINT   OCT-: DEAL"); L("PRB DICE, PACK, FIT OFF: 1 BAR"); }
             L("AGAIN: THE NEXT PAGE");
             break;
         }
@@ -3670,7 +3673,7 @@ static void draw_rudi(int band)
     const rudiment_t *rd;
     uint16_t col = part_col(), lcol = dim(col, 7);
     const felucca_font_t *f;
-    char t[48], *q;
+    char t[64], *q;
     rudi_cfg_get(cur_pat(), k, &cf);
     rud = rudi_now(cur_pat(), k, seq.t[k].laps, proj.set.pack, &slot);   /* the pack's slot when PACK is on */
     rd = rudi_get(rud);
@@ -3742,6 +3745,8 @@ static void draw_rudi(int band)
         q = put_i(put_s(q, "/"), rudi_pack_len(pk));
         q = put_s(q, pk->order == RUDI_ORD_SHUFFLE ? "  SHUFFLE" : "  CHAIN");
     }
+    if (!cf.fit)                                       /* build 11: the one-bar way */
+        q = put_s(q, q > t ? "  FIT OFF" : "FIT OFF");
     if (t[0])
         cv_text(4, 111 - o, &FONT_XS, t, slot >= 0 ? C_WHITE : C_GRAY);
     q = put_s(t, cf.live ? "LIVE   " : "");

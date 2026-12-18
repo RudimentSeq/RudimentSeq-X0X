@@ -16,7 +16,8 @@ and both 303s. Everything X0X does is still here; X0X's own README follows below
 - **The print fits the length, LIVE carries on**: a rudiment that does not come round whole in the part (the
   twelve-hit Triple Stroke Roll in sixteen steps, a paradiddle at 1.5X) gets the room it needs: OCT+ makes
   the part the smallest multiple of its cycle, up to 64 steps, and says so; under LIVE the sticking carries
-  on across the bars instead of starting over.
+  on across the bars instead of starting over. **FIT** on the HANDS page switches it: off, the one-bar feel,
+  cut at the bar.
 - **RUDI on the break**: ARP on the BREAK opens its RUDI pages; the hands are two slices of loop A (R SLC,
   L SLC), OCT+ prints the sticking as the bar's 16ths with their slice pinned, LIVE plays the chop with
   nothing written. The dice, the packs and the rates work as on the drums.

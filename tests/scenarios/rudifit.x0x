@@ -67,3 +67,50 @@ wait 100
 said SGL PDL: PRINTED
 expect partlen 16
 expect hit1.1.0 1
+# build 11: FIT on the HANDS page (K3), on by default; off, the roll at 2X prints the old way: 16 steps, 8 hits
+# (5 R + 3 L), the footer says FIT OFF
+tap ARP
+wait 100
+tap ARP
+tap ARP
+wait 100
+expect page 0
+tapkey w5
+said TPL ROL
+tap ARP
+wait 100
+expect page 1
+turn K1 4
+expect knobval1 4
+tap ARP
+wait 100
+expect page 2
+expect knobval3 1
+turn K3 -1
+expect knobval3 0
+wait 600
+tap OCT+
+wait 100
+said TPL ROL: PRINTED
+expect partlen 16
+expect hit1.1.0 1
+expect hit1.1.2 1
+expect hit1.1.4 1
+expect hit1.5.6 1
+expect hit1.5.8 1
+expect hit1.5.10 1
+expect hit1.1.12 1
+expect hit1.1.14 1
+expect hit1.5.0 0
+expect hit1.1.6 0
+wait 1500
+shot fit_off.png
+# FIT back on: the same print grows the part to 24 again
+expect page 2
+turn K3 1
+expect knobval3 1
+wait 600
+tap OCT+
+wait 100
+said TPL ROL: PRINTED, 24 STEPS
+expect partlen 24

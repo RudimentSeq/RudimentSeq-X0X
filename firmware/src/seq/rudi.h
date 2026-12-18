@@ -38,7 +38,7 @@ typedef struct {
 } rudiment_t;
 
 #define RUDI_VERSION "r0.1"           /* the splash and ABOUT: the release (the release page, README) */
-#define RUDI_BUILD 10                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
+#define RUDI_BUILD 11                  /* this fork's build (RUDIMENTSEQ.md Changes, the package name) */
 #define RUDI_NUM 174
 #define RUDI_BANK 16                  /* the white keys: a bank of 16 rudiments; RUDI_NBANKS banks */
 #define RUDI_NBANKS ((RUDI_NUM + RUDI_BANK - 1) / RUDI_BANK)
@@ -65,7 +65,8 @@ typedef struct {
                                        * (the 909, 808 and the 303s: the break keeps its rate in RX_BRK) */
 #define RX_BRK 12                     /* build 9: the break: bit 0 LIVE, its RATE + 1 in the high nibble */
 #define RX_BRK_PRB 13                 /* build 9: the break's PRB R << 4 | PRB L */
-#define RX_N 16                       /* pattern_t rudi[RX_N] (14, 15 spare) */
+#define RX_NOFIT 14                   /* build 11: bit k = part k's FIT off (0 = on: the print grows the part, LIVE carries on) */
+#define RX_N 16                       /* pattern_t rudi[RX_N] (15 spare) */
 /* RATE: how the sticking falls on the steps: hit i on step (i * n) / 6, n sixths of a step a hit. 1X: a hit a step;
  * 1.5X: every one and a half (the gaps 1, 2, 1, 2 ..: a sticking over 4/4 in three-step feet); 2X, 3X, 4X: every
  * second, third, fourth step; build 6: 1.33X and 1.67X (gaps 1 1 2, 1 2 2: a triplet lilt over the 16th grid), 2.5X
@@ -119,6 +120,8 @@ typedef struct {
     uint8_t prb_r, prb_l;             /* 0 .. RUDI_PRB_MAX */
     uint8_t pack;                     /* 1 = the part's pack decides the rudiment, pass by pass */
     uint8_t interval;                 /* a 303: the L hand's interval, RUDI_INT index */
+    uint8_t fit;                      /* 1 = FIT (build 10's way): a print makes the part as long as the sticking needs,
+                                       * LIVE carries the sticking on across the bars; 0 = one bar, cut at the bar */
 } rudi_cfg_t;
 
 /* a part's pack: the project's (settings_t), shared by its patterns */
