@@ -107,6 +107,11 @@ this tree; without them they fail and mean nothing. Everything else passes.
 
 ## Changes
 
+- 2026-12-19, build 12 (the r0.2 release candidate): the boot screen's grey line and ABOUT say r0.2 (RUDI_VERSION,
+  rudi.h). No other change: build 11 as Jem tested it ("that works well"), stamped. Image 536360 B, RAM and pool
+  unchanged. r0.2 gathers builds 8-12 since r0.1: the sound dice, RUDI on the break, the hands L left / R right,
+  the print fits the length and LIVE carries on, FIT. A project saved by r0.1 loads (its patterns are widened as
+  they load, pattern_stream_widen); a project saved here does not load in r0.1 or stock X0X.
 - 2026-12-18, build 11: FIT, THE SWITCH (Jem, testing build 10: keep it if the groove is not lost, but a switch on
   the RUDI pages rather than menu diving). rudi_cfg_t gained `fit`; rudi.h RX_NOFIT 14: bit k = part k's FIT off,
   stored inverted so every older pattern (and a fresh one: rudi_brk_defaults clears the byte) reads FIT on =
